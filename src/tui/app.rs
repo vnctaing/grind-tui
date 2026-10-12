@@ -1,10 +1,12 @@
 use super::editor::{code_file_path, is_trusted, EditorDef};
 use crate::catalog::{Catalog, Difficulty, ListId, Problem};
+use crate::runner::{self, Outcome, Suites};
 use crate::state::AppState;
 use crossterm::event::KeyCode;
 use ratatui::widgets::ListState;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::sync::mpsc;
+use std::time::{Instant, SystemTime};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Panel { Description, Code, Output }
@@ -36,6 +38,12 @@ pub struct Collapsed { pub desc: bool, pub code: bool, pub output: bool }
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Scroll { pub desc: u16, pub code: u16, pub output: u16 }
 
+pub enum RunState {
+    Idle,
+    Running { rx: mpsc::Receiver<Outcome>, since: Instant },
+    Done(Outcome),
+}
+
 pub struct ProblemView {
     pub idx: usize,
     pub code: String,
@@ -47,6 +55,7 @@ pub struct ProblemView {
     /// Name of the editor spawned in the background, if any.
     pub detached: Option<String>,
     pub message: String,
+    pub run: RunState,
 }
 
 impl ProblemView {
@@ -66,6 +75,7 @@ impl ProblemView {
             scroll: Scroll::default(),
             detached: None,
             message: String::new(),
+            run: RunState::Idle,
         }
     }
 
@@ -88,6 +98,35 @@ impl ProblemView {
             (Some(_), None) => true,
             (None, _) => false,
         }
+    }
+
+    pub fn start_run(&mut self, suite: &str) {
+        if matches!(self.run, RunState::Running { .. }) {
+            return;
+        }
+        if let Err(e) = self.reload() {
+            self.message = format!("Reload failed: {e}");
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        let (suite, path) = (suite.to_string(), self.path.clone());
+        std::thread::spawn(move || tx.send(runner::run(&suite, &path)));
+        self.run = RunState::Running { rx, since: Instant::now() };
+    }
+
+    pub fn poll_run(&mut self) {
+        let RunState::Running { rx, .. } = &self.run else { return };
+        let outcome = match rx.try_recv() {
+            Ok(outcome) => outcome,
+            Err(mpsc::TryRecvError::Empty) => return,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                Outcome::Crashed { stderr_tail: "the test runner stopped without a result".into() }
+            }
+        };
+        self.run = RunState::Done(outcome);
+        self.collapsed.output = false;
+        self.focused = Panel::Output;
+        self.scroll.output = 0;
     }
 
     pub fn scroll_by(&mut self, delta: i16) {
@@ -128,10 +167,11 @@ fn load_code(problem: &Problem) -> (PathBuf, String) {
 
 pub enum Page { List, Problem(ProblemView) }
 
-pub enum Action { Quit, LaunchEditor(EditorDef), SyncDetached, CopyCommand, None }
+pub enum Action { Quit, LaunchEditor(EditorDef), SyncDetached, CopyCommand, RunTests, None }
 
 pub struct App {
     pub catalog: Catalog,
+    pub suites: Suites,
     pub progress: AppState,
     pub editors: Vec<EditorDef>,
     pub filter: ListFilter,
@@ -153,6 +193,7 @@ impl App {
     ) -> App {
         let mut app = App {
             catalog,
+            suites: Suites::embedded(),
             progress,
             editors,
             filter,
@@ -218,6 +259,14 @@ impl App {
         }
     }
 
+    pub fn run_tests(&mut self) {
+        let Page::Problem(view) = &mut self.page else { return };
+        match self.suites.get(&self.catalog.problems()[view.idx].slug) {
+            Some(suite) => view.start_run(suite),
+            None => view.message = "No tests for this problem yet.".into(),
+        }
+    }
+
     pub fn solved_count(&self) -> usize {
         self.catalog.problems().iter().filter(|p| self.progress.solved.contains(&p.id)).count()
     }
@@ -248,6 +297,7 @@ pub fn problem_keys(app: &App, view: &ProblemView) -> Vec<(&'static str, &'stati
         ("b", "back"),
         ("q", "quit"),
         ("x", if app.is_solved(view.idx) { "unsolve" } else { "solved" }),
+        ("r", "run tests"),
         ("p", "desc"),
         ("o", "output"),
         ("c", if view.collapsed.code { "show code" } else { "hide code" }),
@@ -313,6 +363,7 @@ fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
         KeyCode::Char('x') => { app.toggle_solved(); return Action::None; }
         KeyCode::Char('y') => return Action::SyncDetached,
         KeyCode::Char('Y') => return Action::CopyCommand,
+        KeyCode::Char('r') => return Action::RunTests,
         _ => {}
     }
     let Page::Problem(view) = &mut app.page else { return Action::None };
@@ -547,6 +598,79 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), starter);
         assert_eq!(view(&mut app).code, starter);
         assert!(starter.contains("var twoSum = function"), "{starter}");
+    }
+
+    fn open(slug: &str) -> App {
+        let mut app = app();
+        let idx = app.catalog.problems().iter().position(|p| p.slug == slug).unwrap();
+        app.page = Page::Problem(ProblemView::open(idx, &app.catalog.problems()[idx]));
+        app
+    }
+
+    #[test]
+    fn r_on_a_problem_without_tests_says_so_and_stays_idle() {
+        let mut app = open("meeting-rooms");
+        assert!(matches!(handle_key(&mut app, KeyCode::Char('r')), Action::RunTests));
+        app.run_tests();
+        assert_eq!(view(&mut app).message, "No tests for this problem yet.");
+        assert!(matches!(view(&mut app).run, RunState::Idle));
+    }
+
+    #[test]
+    fn r_reloads_the_file_before_running_so_the_code_panel_matches() {
+        let mut app = open("two-sum");
+        let path = view(&mut app).path.clone();
+        std::fs::write(&path, "var twoSum = () => [0, 1];").unwrap();
+        app.run_tests();
+        assert_eq!(view(&mut app).code, "var twoSum = () => [0, 1];");
+        assert!(matches!(view(&mut app).run, RunState::Running { .. }));
+    }
+
+    #[test]
+    fn a_second_r_while_running_is_ignored() {
+        let mut app = open("two-sum");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let since = Instant::now();
+        view(&mut app).run = RunState::Running { rx, since };
+        app.run_tests();
+        let RunState::Running { since: still, .. } = &view(&mut app).run else { panic!("no longer running") };
+        assert_eq!(*still, since);
+        drop(tx);
+    }
+
+    #[test]
+    fn a_finished_run_expands_focuses_and_rewinds_the_status_panel() {
+        let mut app = open("two-sum");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let v = view(&mut app);
+        v.run = RunState::Running { rx, since: Instant::now() };
+        v.collapsed.output = true;
+        v.scroll.output = 7;
+        v.poll_run();
+        assert!(matches!(v.run, RunState::Running { .. }));
+        tx.send(Outcome::NodeMissing).unwrap();
+        v.poll_run();
+        assert!(matches!(v.run, RunState::Done(Outcome::NodeMissing)));
+        assert!(!v.collapsed.output);
+        assert_eq!(v.focused, Panel::Output);
+        assert_eq!(v.scroll.output, 0);
+    }
+
+    #[test]
+    fn a_runner_that_dies_without_a_result_is_reported() {
+        let mut app = open("two-sum");
+        let (tx, rx) = std::sync::mpsc::channel::<Outcome>();
+        view(&mut app).run = RunState::Running { rx, since: Instant::now() };
+        drop(tx);
+        view(&mut app).poll_run();
+        assert!(matches!(view(&mut app).run, RunState::Done(Outcome::Crashed { .. })));
+    }
+
+    #[test]
+    fn help_bar_offers_run_tests() {
+        let app = open("two-sum");
+        let Page::Problem(v) = &app.page else { unreachable!() };
+        assert!(problem_keys(&app, v).contains(&("r", "run tests")));
     }
 
     #[test]

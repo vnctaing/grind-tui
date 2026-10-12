@@ -9,7 +9,7 @@ mod theme;
 pub use app::{App, ListFilter};
 pub use editor::load_editors;
 
-use app::{handle_key, Action, Page};
+use app::{handle_key, Action, Page, RunState};
 use crossterm::{
     event::{self, Event, KeyEventKind, MouseEventKind},
     execute,
@@ -69,9 +69,13 @@ pub fn run(app: &mut App) -> io::Result<()> {
 
 fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut App) -> io::Result<()> {
     loop {
+        if let Page::Problem(view) = &mut app.page {
+            view.poll_run();
+        }
         terminal.draw(|f| draw(f, app))?;
 
-        let timeout = match app.page {
+        let timeout = match &app.page {
+            Page::Problem(view) if matches!(view.run, RunState::Running { .. }) => Duration::from_millis(100),
             Page::Problem(_) => Duration::from_millis(500),
             Page::List => Duration::from_secs(3600),
         };
@@ -100,6 +104,7 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
                     Action::Quit => return Ok(()),
                     Action::LaunchEditor(ed) => launch_editor(terminal, app, &ed)?,
                     Action::CopyCommand => copy_command(app),
+                    Action::RunTests => app.run_tests(),
                     Action::SyncDetached => {
                         if let Page::Problem(view) = &mut app.page {
                             view.message = match view.reload() {

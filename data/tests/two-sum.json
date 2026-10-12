@@ -1,0 +1,16 @@
+{
+  "slug": "two-sum",
+  "kind": "function",
+  "entry": "twoSum",
+  "inputs": ["nums", "target"],
+  "params": null,
+  "output": "json",
+  "check": "unordered",
+  "cases": [
+    { "in": [[2,7,11,15], 9], "out": [0,1], "example": true },
+    { "in": [[3,2,4], 6], "out": [1,2], "example": true },
+    { "in": [[3,3], 6], "out": [0,1], "example": true },
+    { "in": [[-3,4,3,90], 0], "out": [0,2] },
+    { "in": [[0,4,3,0], 0], "out": [0,3] }
+  ]
+}

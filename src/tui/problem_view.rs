@@ -1,8 +1,9 @@
-use super::app::{problem_keys, App, Panel, ProblemView};
+use super::app::{problem_keys, App, Panel, ProblemView, RunState};
 use super::highlight::{highlight_code, with_gutter};
 use super::markdown::render_markdown;
 use super::theme::{self, help_line, panel, t};
 use crate::catalog::{Body, Problem};
+use crate::runner::{Failure, Outcome, Report, Verdict};
 use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Modifier, Style},
@@ -76,7 +77,12 @@ fn draw_body(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, problem: 
 
 fn draw_right(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, problem: &Problem) {
     let code_h = if view.collapsed.code { Constraint::Length(1) } else { Constraint::Min(0) };
-    let status_h = if view.collapsed.output { Constraint::Length(1) } else { Constraint::Percentage(35) };
+    let reading_result = view.focused == Panel::Output && matches!(view.run, RunState::Done(_));
+    let status_h = match (view.collapsed.output, reading_result) {
+        (true, _) => Constraint::Length(1),
+        (false, true) => Constraint::Percentage(60),
+        (false, false) => Constraint::Percentage(35),
+    };
     let rows = Layout::vertical([Constraint::Length(2), code_h, status_h]).split(area);
 
     draw_editor_bar(f, rows[0], app, view);
@@ -195,6 +201,7 @@ fn draw_status(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, problem
             .lines()
             .map(|l| Line::from(Span::styled(l.to_string(), Style::default().fg(t::FG)))),
     );
+    lines.extend(run_lines(&view.run, &problem.slug));
     if !matches!(problem.body, Body::Premium) {
         lines.push(Line::default());
         lines.extend(examples_block(&problem.examples));
@@ -206,6 +213,104 @@ fn draw_status(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, problem
             .scroll((view.scroll.output, 0)),
         area,
     );
+}
+
+fn run_lines(run: &RunState, slug: &str) -> Vec<Line<'static>> {
+    let outcome = match run {
+        RunState::Idle => return vec![],
+        RunState::Running { since, .. } => {
+            let secs = since.elapsed().as_secs_f32();
+            return vec![tests_line(vec![muted(format!("running… {secs:.1}s"))])];
+        }
+        RunState::Done(outcome) => outcome,
+    };
+    let install = "Install Node 20+ (nodejs.org) to run tests.";
+    match outcome {
+        Outcome::Report(Report::Pass { total }) => vec![tests_line(vec![
+            Span::styled(format!("✓ {total}/{total} passed"), Style::default().fg(t::MINT).add_modifier(Modifier::BOLD)),
+            muted("   (r to re-run, x to mark solved)".to_string()),
+        ])],
+        Outcome::Report(Report::Fail { passed, total, failure }) => {
+            let mut lines = vec![tests_line(vec![failed(format!("✗ {passed}/{total} passed"))])];
+            lines.extend(failure_lines(failure));
+            lines
+        }
+        Outcome::Report(Report::LoadError { message }) => {
+            let mut lines = vec![tests_line(vec![failed(format!("could not load {slug}.js"))])];
+            lines.extend(indented(message, t::FG));
+            lines
+        }
+        Outcome::NodeMissing => vec![tests_line(vec![failed(format!("Node.js not found on PATH. {install}"))])],
+        Outcome::NodeTooOld(version) => {
+            vec![tests_line(vec![failed(format!("Node.js {version} is too old. {install}"))])]
+        }
+        Outcome::Killed { after } => {
+            let mut lines = vec![tests_line(vec![failed(format!("✗ stopped after {}s", after.as_secs()))])];
+            lines.extend(indented("The run never finished: a pending promise loop, or a hang outside a test case.", t::FG));
+            lines
+        }
+        Outcome::Crashed { stderr_tail } => {
+            let mut lines = vec![tests_line(vec![failed("✗ the test run crashed".to_string())])];
+            lines.extend(indented(stderr_tail, t::MUTED));
+            lines
+        }
+    }
+}
+
+fn failure_lines(failure: &Failure) -> Vec<Line<'static>> {
+    let label = if failure.example { format!("case {} (example)", failure.case) } else { format!("case {}", failure.case) };
+    let mut lines = match &failure.verdict {
+        Verdict::Wrong { .. } => vec![Line::from(Span::styled(label, Style::default().fg(t::FG)))],
+        Verdict::TimedOut => vec![Line::from(Span::styled(
+            format!("{label} timed out after 2s (infinite loop, or too slow for this input)"),
+            Style::default().fg(t::FG),
+        ))],
+        Verdict::Threw { error } => {
+            let mut rows = error.lines();
+            let mut lines = vec![Line::from(Span::styled(
+                format!("{label} threw {}", rows.next().unwrap_or("")),
+                Style::default().fg(t::FG),
+            ))];
+            lines.extend(rows.map(|r| Line::from(Span::styled(format!("  {}", r.trim()), Style::default().fg(t::MUTED)))));
+            lines
+        }
+    };
+    let width = failure.input.iter().map(|(name, _)| name.chars().count()).chain([8]).max().unwrap_or(8);
+    let row = |name: &str, sep: &str, value: &str, color| {
+        Line::from(vec![
+            Span::styled(format!("  {name:<width$} {sep} "), Style::default().fg(t::MUTED)),
+            Span::styled(value.to_string(), Style::default().fg(color)),
+        ])
+    };
+    lines.extend(failure.input.iter().map(|(name, value)| row(name, "=", value, t::FG)));
+    lines.push(row("expected", " ", &failure.expected, t::MINT));
+    if let Verdict::Wrong { got } = &failure.verdict {
+        lines.push(row("got", " ", got, t::MAGENTA));
+    }
+    if !failure.logs.is_empty() {
+        let n = failure.logs.len();
+        lines.push(muted(format!("console.log ({n} line{})", if n == 1 { "" } else { "s" })).into());
+        lines.extend(failure.logs.iter().flat_map(|l| indented(l, t::FG)));
+    }
+    lines
+}
+
+fn tests_line(rest: Vec<Span<'static>>) -> Line<'static> {
+    let mut spans = vec![Span::styled("Tests  ", Style::default().fg(t::CYAN).add_modifier(Modifier::BOLD))];
+    spans.extend(rest);
+    Line::from(spans)
+}
+
+fn failed(text: String) -> Span<'static> {
+    Span::styled(text, Style::default().fg(t::MAGENTA).add_modifier(Modifier::BOLD))
+}
+
+fn muted(text: String) -> Span<'static> {
+    Span::styled(text, Style::default().fg(t::MUTED))
+}
+
+fn indented(text: &str, color: ratatui::style::Color) -> Vec<Line<'static>> {
+    text.lines().map(|l| Line::from(Span::styled(format!("  {l}"), Style::default().fg(color)))).collect()
 }
 
 fn status_pill(solved: bool) -> Span<'static> {
@@ -403,6 +508,114 @@ mod tests {
                 bottom.is_empty() || keys.iter().any(|(_, desc)| bottom.ends_with(desc)),
                 "help bar cut at width {width}: {bottom:?}"
             );
+        }
+    }
+
+    fn fail(verdict: Verdict, logs: Vec<String>) -> Outcome {
+        Outcome::Report(Report::Fail {
+            passed: 11,
+            total: 15,
+            failure: Failure {
+                case: 12,
+                example: false,
+                input: vec![("nums".into(), "[3,3]".into()), ("target".into(), "6".into())],
+                expected: "[0,1]".into(),
+                verdict,
+                logs,
+            },
+        })
+    }
+
+    fn run_states() -> Vec<(&'static str, RunState, Vec<&'static str>)> {
+        let (_tx, rx) = std::sync::mpsc::channel();
+        vec![
+            ("running", RunState::Running { rx, since: std::time::Instant::now() }, vec!["Tests  running…"]),
+            ("pass", RunState::Done(Outcome::Report(Report::Pass { total: 15 })), vec!["Tests  ✓ 15/15 passed", "x to mark solved"]),
+            (
+                "wrong",
+                RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into() }, vec!["seen 3".into(), "seen 3".into()])),
+                vec!["Tests  ✗ 11/15 passed", "case 12", "nums     = [3,3]", "target   = 6", "expected   [0,1]", "got        [0,0]", "console.log (2 lines)", "  seen 3"],
+            ),
+            (
+                "threw",
+                RunState::Done(fail(
+                    Verdict::Threw { error: "TypeError: Cannot read properties of null (reading 'next')\n    at twoSum (two-sum.js:7:18)".into() },
+                    vec![],
+                )),
+                vec!["case 12 threw TypeError: Cannot read properties of null", "at twoSum (two-sum.js:7:18)", "expected   [0,1]"],
+            ),
+            ("timeout", RunState::Done(fail(Verdict::TimedOut, vec![])), vec!["case 12 timed out after 2s"]),
+            (
+                "load",
+                RunState::Done(Outcome::Report(Report::LoadError { message: "SyntaxError: Unexpected token '}' (two-sum.js:9)".into() })),
+                vec!["Tests  could not load two-sum.js", "SyntaxError: Unexpected token '}' (two-sum.js:9)"],
+            ),
+            ("node-missing", RunState::Done(Outcome::NodeMissing), vec!["Node.js not found on PATH.", "Install Node 20+"]),
+            ("node-old", RunState::Done(Outcome::NodeTooOld("v18.19.0".into())), vec!["Node.js v18.19.0 is too old.", "Install Node 20+"]),
+            ("killed", RunState::Done(Outcome::Killed { after: std::time::Duration::from_secs(10) }), vec!["✗ stopped after 10s"]),
+            ("crashed", RunState::Done(Outcome::Crashed { stderr_tail: "FATAL ERROR: heap out of memory".into() }), vec!["✗ the test run crashed", "FATAL ERROR: heap out of memory"]),
+        ]
+    }
+
+    #[test]
+    fn every_run_state_renders_its_result_in_the_status_panel() {
+        for (name, state, needles) in run_states() {
+            let mut app = app_on("two-sum");
+            view_mut(&mut app).collapsed.code = true;
+            view_mut(&mut app).run = state;
+            let screen = text(&render(&mut app, 140, 60));
+            for needle in needles {
+                assert!(screen.contains(needle), "{name}: {needle:?} missing\n{screen}");
+            }
+            let tests_row = screen.lines().position(|l| l.contains("Tests  ")).unwrap();
+            let examples_row = screen.lines().position(|l| l.contains("Examples")).unwrap();
+            assert!(tests_row < examples_row, "{name}: the run block sits above Examples");
+        }
+    }
+
+    #[test]
+    fn pass_is_mint_and_failure_is_the_error_colour() {
+        let mut app = app_on("two-sum");
+        let colour_of = |buf: &Buffer, needle: &str| {
+            let (y, row) = rows(buf).into_iter().enumerate().find(|(_, r)| r.contains(needle)).unwrap();
+            let x = row.chars().collect::<Vec<_>>().windows(needle.chars().count())
+                .position(|w| w.iter().collect::<String>() == needle).unwrap();
+            buf[(x as u16, y as u16)].fg
+        };
+        view_mut(&mut app).run = RunState::Done(Outcome::Report(Report::Pass { total: 15 }));
+        assert_eq!(colour_of(&render(&mut app, 140, 40), "✓ 15/15"), t::MINT);
+        view_mut(&mut app).run = RunState::Done(fail(Verdict::TimedOut, vec![]));
+        assert_eq!(colour_of(&render(&mut app, 140, 40), "✗ 11/15"), t::MAGENTA);
+    }
+
+    #[test]
+    fn idle_shows_no_run_block() {
+        let mut app = app_on("two-sum");
+        assert!(!text(&render(&mut app, 140, 40)).contains("Tests  "));
+    }
+
+    #[test]
+    fn every_run_state_survives_tiny_and_common_sizes() {
+        let mut sizes: Vec<(u16, u16)> = (0..=12).flat_map(|w| (0..=14).map(move |h| (w, h))).collect();
+        sizes.extend([(80, 24), (140, 40), (30, 10)]);
+        for (_, state, _) in run_states() {
+            let mut app = app_on("two-sum");
+            view_mut(&mut app).run = state;
+            for &(w, h) in &sizes {
+                render(&mut app, w, h);
+            }
+        }
+    }
+
+    #[test]
+    fn a_failure_is_readable_at_80_columns_once_status_has_focus() {
+        let mut app = app_on("two-sum");
+        view_mut(&mut app).collapsed.code = true;
+        view_mut(&mut app).run = RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into() }, vec![]));
+        view_mut(&mut app).focused = Panel::Output;
+        let screen = text(&render(&mut app, 80, 24));
+        for needle in ["✗ 11/15 passed", "expected   [0,1]", "got        [0,0]"] {
+            assert!(screen.contains(needle), "{needle:?} missing\n{screen}");
         }
     }
 

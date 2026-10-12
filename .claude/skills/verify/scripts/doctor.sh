@@ -3,7 +3,7 @@
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../../../.." && pwd)"
 ok=0
-for tool in tmux freeze sandbox-exec cargo python3; do
+for tool in tmux freeze sandbox-exec cargo python3 node; do
   if command -v "$tool" >/dev/null; then echo "ok    $tool $(command -v "$tool")"; else echo "MISS  $tool"; ok=1; fi
 done
 bin="$repo/target/release/grind"

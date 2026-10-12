@@ -1,0 +1,69 @@
+size 140x40
+write .grind-tui/two-sum.js
+var twoSum = function(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    if (seen.has(target - nums[i])) return [seen.get(target - nums[i]), i];
+    seen.set(nums[i], i);
+  }
+};
+EOF
+launch
+wait-for 0/167
+key Enter
+wait-for const seen = new Map()
+expect r run tests
+reject Tests
+key r
+wait-for passed ~ 15
+expect Tests  ✓ 5/5 passed
+expect (r to re-run
+expect-ansi 48;2;255;42;109m Status
+snap pass
+write .grind-tui/two-sum.js
+var twoSum = function(nums, target) {
+  console.log("checking", nums.length);
+  return [0, 0];
+};
+EOF
+key r
+wait-for ✗ ~ 15
+expect Tests  ✗ 0/5 passed
+expect case 1 (example)
+expect nums     = [2,7,11,15]
+expect target   = 9
+expect expected   [0,1]
+expect got        [0,0]
+expect console.log (1 line)
+expect checking 4
+expect return [0, 0];
+snap wrong-answer
+write .grind-tui/two-sum.js
+var twoSum = function(nums, target) {
+  while (true) {}
+};
+EOF
+key r
+wait-for timed out after 2s ~ 15
+expect case 1 (example) timed out after 2s
+expect while (true) {}
+snap timeout
+write .grind-tui/two-sum.js
+var twoSum = function(nums, target) {
+  }}
+EOF
+key r
+wait-for could not load ~ 15
+expect could not load two-sum.js
+expect SyntaxError
+snap load-error
+key b
+key j Enter
+wait-for Valid Parentheses
+key r
+expect No tests for this problem yet.
+reject Tests
+snap no-suite
+key q
+expect-exit 0
+reject-file .grind-tui/state.json ~ "solved": [1

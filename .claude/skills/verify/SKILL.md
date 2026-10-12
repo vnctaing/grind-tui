@@ -16,7 +16,8 @@ Nothing stays running between runs. `drive.py` does all of this per run:
 1. `cargo build --release` in the repo root (a no-op when current).
 2. A fresh temp HOME (`$TMPDIR/grind-verify-home-*`) with `stub-bin/` first on PATH. The stubs shadow `pbcopy` (writes `$HOME/clipboard.txt`, so the host clipboard is untouched) and the GUI editors `code` and `cursor` (record the call in `$HOME/launched.txt`, then append `// saved by <name> stub` to the file after 1 s, like a detached editor saving). `vim` and `nvim` are the real ones.
 3. A private tmux server `tmux -L grind-verify-<pid> -f /dev/null` with `terminal-features ',*:RGB'`, `remain-on-exit on`, and `escape-time 0`.
-4. The app in session `g` at the requested size, as `env -i HOME=… PATH=… TERM=xterm-256color sandbox-exec -p '(version 1)(allow default)(deny network*)' target/release/grind [args]`.
+4. The app inherits your PATH after `stub-bin/`, so `r` (run tests) uses the `node` you have; `no-node` removes it.
+5. The app in session `g` at the requested size, as `env -i HOME=… PATH=… TERM=xterm-256color sandbox-exec -p '(version 1)(allow default)(deny network*)' target/release/grind [args]`.
 
 Ready means the pane is non-blank and two captures 150 ms apart match. Every `key`, `text`, and `launch` step waits for that before capturing.
 
@@ -26,7 +27,7 @@ Ready means the pane is non-blank and two captures 150 ms apart match. Every `ke
 .claude/skills/verify/scripts/doctor.sh
 ```
 
-Read-only. It checks that `tmux`, `freeze`, `sandbox-exec`, `cargo`, and `python3` are on PATH, that the release binary is newer than `src/`, and that no `grind-verify-*` tmux socket or temp HOME is stranded. Run it first whenever a run behaves oddly.
+Read-only. It checks that `tmux`, `freeze`, `sandbox-exec`, `cargo`, `python3`, and `node` are on PATH, that the release binary is newer than `src/`, and that no `grind-verify-*` tmux socket or temp HOME is stranded. Run it first whenever a run behaves oddly.
 
 ## Drive
 
@@ -44,6 +45,7 @@ Scenario steps, one per line (`#` lines are comments):
 | `size WxH` | Default size for this scenario. |
 | `write REL` … `EOF` | Write the following lines to `$HOME/REL`. Before `launch` it seeds state; after, it is an external edit. |
 | `launch [args]` | Start the app, e.g. `launch --list grind75 --difficulty easy`. |
+| `no-node` | Before `launch`: drop every PATH directory that holds a `node`, so the app sees no Node.js. |
 | `key K [K…]` | tmux key names, sent one by one: `Enter`, `Esc`, `Tab`, `BTab`, `Up`, `End`, `BSpace`, or a single character such as `x` or `G`. |
 | `text …` | Literal text, everything after `text ` including leading spaces. Typed into whatever has focus. |
 | `sleep S` | Wait S seconds, then capture. |
@@ -97,4 +99,5 @@ It only touches `grind-verify-*` sockets and `grind-verify-home-*` dirs, which o
 - `freeze`'s font has no `↻` glyph, so the detached-editor bar shows a box in PNGs. The `.txt` has the real character.
 - At 80x24 the help bar drops trailing keys (`c hide code`, `Tab`, `y`, `Y`) and status messages wrap. Assert on the start of a message and on panel content rather than help-bar labels.
 - Problem page focus is the panel whose title is a magenta pill (`48;2;255;42;109m <Title>`). `p` and `o` move focus as a side effect, so assert focus right after the key that sets it.
+- `r` runs `node` under its own `sandbox-exec` inside the verify sandbox. Nested `sandbox-exec` works on macOS. A timeout case takes about 2 s, so wait with `wait-for … ~ 15`, not `expect`.
 - Pressing `C` or `V` without the stubs would open a real GUI editor on the host. Always go through `drive.py`.

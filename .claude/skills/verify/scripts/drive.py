@@ -49,6 +49,7 @@ class Run:
         self.log: list[str] = []
         self.screen = ""
         self.ansi = ""
+        self.hide_node = False
 
     def tmux(self, *args: str, check: bool = True) -> str:
         cmd = ["tmux", "-L", self.sock, "-f", "/dev/null", *args]
@@ -80,9 +81,12 @@ class Run:
         self.tmux("set", "-g", "escape-time", "0")
 
     def launch(self, args: str):
+        dirs = os.environ["PATH"].split(os.pathsep)
+        if self.hide_node:
+            dirs = [d for d in dirs if not (Path(d) / "node").exists()]
         env = {
             "HOME": str(self.home),
-            "PATH": f"{self.home / 'stub-bin'}:{os.environ['PATH']}",
+            "PATH": os.pathsep.join([str(self.home / "stub-bin"), *dirs]),
             "TERM": "xterm-256color",
             "COLORTERM": "truecolor",
             "LANG": "en_US.UTF-8",
@@ -136,6 +140,9 @@ class Run:
         self.n += 1
         self.record(f"[{self.n:02d}] {cmd} {args}".rstrip())
         if cmd == "size":
+            return
+        if cmd == "no-node":
+            self.hide_node = True
             return
         if cmd == "write":
             path = self.home / args
