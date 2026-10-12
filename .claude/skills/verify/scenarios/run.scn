@@ -16,7 +16,7 @@ expect r run tests
 reject Tests
 key r
 wait-for passed ~ 15
-expect Tests  ✓ 5/5 passed
+expect Tests  ✓ 12/12 passed
 expect (r to re-run
 expect-ansi 48;2;255;42;109m Status
 snap pass
@@ -28,7 +28,7 @@ var twoSum = function(nums, target) {
 EOF
 key r
 wait-for ✗ ~ 15
-expect Tests  ✗ 0/5 passed
+expect Tests  ✗ 0/12 passed
 expect case 1 (example)
 expect nums     = [2,7,11,15]
 expect target   = 9

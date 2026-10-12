@@ -23,7 +23,7 @@ Preconditions:
 
 - `node` on PATH (`doctor.sh` checks). Seed `.grind-tui/two-sum.js` before `launch` so opening Two Sum keeps it.
 
-- **Pass.** `key r`, `wait-for passed ~ 15`, `expect ✓ 5/5 passed`.
+- **Pass.** `key r`, `wait-for passed ~ 15`, `expect ✓ 12/12 passed`.
 - **Wrong answer.** `write .grind-tui/two-sum.js` with a solution returning `[0, 0]`, `key r`, `wait-for ✗ ~ 15`, then `expect expected   [0,1]` and `expect got        [0,0]`.
 - **Timeout.** Write `while (true) {}`, `key r`, `wait-for timed out after 2s ~ 15`.
 - **Load error.** Write unbalanced braces, `key r`, `wait-for could not load two-sum.js ~ 15`.
