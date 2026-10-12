@@ -1,0 +1,25 @@
+{
+  "slug": "lowest-common-ancestor-of-a-binary-tree",
+  "kind": "function",
+  "entry": "lowestCommonAncestor",
+  "inputs": ["root","p","q"],
+  "params": [{"tree":0},{"treeNode":[0,1]},{"treeNode":[0,2]}],
+  "output": "treeVal",
+  "check": "exact",
+  "cases": [
+    {"in":[[3,5,1,6,2,0,8,null,null,7,4],5,1],"out":3,"example":true},
+    {"in":[[3,5,1,6,2,0,8,null,null,7,4],5,4],"out":5,"example":true},
+    {"in":[[1,2],1,2],"out":1,"example":true},
+    {"in":[[3,5,1,6,2,0,8,null,null,7,4],6,4],"out":5},
+    {"in":[[3,5,1,6,2,0,8,null,null,7,4],7,8],"out":3},
+    {"in":[[3,5,1,6,2,0,8,null,null,7,4],7,4],"out":2},
+    {"in":[[3,5,1,6,2,0,8,null,null,7,4],0,8],"out":1},
+    {"in":[[3,5,1,6,2,0,8,null,null,7,4],6,7],"out":5},
+    {"in":[[1,2],2,1],"out":1},
+    {"in":[[1,null,2,null,3,null,4],3,4],"out":3},
+    {"in":[[1,null,2,null,3,null,4],1,4],"out":1},
+    {"in":[[-1,0,3,-2,4,null,null,8],8,4],"out":0},
+    {"in":[[1000000000,-1000000000,7],-1000000000,7],"out":1000000000},
+    {"in":[[2,1],1,2],"out":2}
+  ]
+}
