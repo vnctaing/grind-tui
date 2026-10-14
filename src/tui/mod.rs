@@ -9,6 +9,7 @@ mod theme;
 pub use app::{App, ListFilter};
 pub use editor::load_editors;
 
+use crate::api::{self, Kind};
 use app::{handle_key, Action, Page};
 use crossterm::{
     event::{self, Event, KeyEventKind, MouseEventKind},
@@ -69,9 +70,13 @@ pub fn run(app: &mut App) -> io::Result<()> {
 
 fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut App) -> io::Result<()> {
     loop {
+        if let Page::Problem(view) = &mut app.page {
+            view.poll_job();
+        }
         terminal.draw(|f| draw(f, app))?;
 
-        let timeout = match app.page {
+        let timeout = match &app.page {
+            Page::Problem(view) if view.pending.is_some() => Duration::from_millis(150),
             Page::Problem(_) => Duration::from_millis(500),
             Page::List => Duration::from_secs(3600),
         };
@@ -100,6 +105,7 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
                     Action::Quit => return Ok(()),
                     Action::LaunchEditor(ed) => launch_editor(terminal, app, &ed)?,
                     Action::CopyCommand => copy_command(app),
+                    Action::Online(kind) => start_online(app, kind),
                     Action::SyncDetached => {
                         if let Page::Problem(view) = &mut app.page {
                             view.message = match view.reload() {
@@ -113,6 +119,34 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
             _ => {}
         }
     }
+}
+
+fn start_online(app: &mut App, kind: Kind) {
+    let Page::Problem(view) = &mut app.page else { return };
+    if view.pending.is_some() {
+        return;
+    }
+    let Some(session) = api::load_session() else {
+        view.message = api::LOGIN_HINT.into();
+        return;
+    };
+    if let Err(e) = view.reload() {
+        view.message = format!("Cannot read {}: {e}", view.path.display());
+        return;
+    }
+    let problem = &app.catalog.problems()[view.idx];
+    if view.code.trim().is_empty() {
+        view.message = format!("{} is empty. Write your solution first.", view.path.display());
+        return;
+    }
+    view.collapsed.output = false;
+    view.scroll.output = 0;
+    view.message = match kind {
+        Kind::Run => "Running on LeetCode…",
+        Kind::Submit => "Submitting to LeetCode…",
+    }
+    .into();
+    view.pending = Some(api::spawn(session, kind, problem.slug.clone(), view.code.clone(), problem.examples.clone()));
 }
 
 fn launch_editor(

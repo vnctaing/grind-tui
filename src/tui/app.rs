@@ -1,9 +1,11 @@
 use super::editor::{code_file_path, is_trusted, EditorDef};
 use crate::catalog::{Catalog, Difficulty, ListId, Problem};
 use crate::state::AppState;
+use crate::api::{ApiError, Kind};
 use crossterm::event::KeyCode;
 use ratatui::widgets::ListState;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::SystemTime;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +49,7 @@ pub struct ProblemView {
     /// Name of the editor spawned in the background, if any.
     pub detached: Option<String>,
     pub message: String,
+    pub pending: Option<Receiver<Result<String, ApiError>>>,
 }
 
 impl ProblemView {
@@ -66,6 +69,7 @@ impl ProblemView {
             scroll: Scroll::default(),
             detached: None,
             message: String::new(),
+            pending: None,
         }
     }
 
@@ -80,6 +84,18 @@ impl ProblemView {
         if self.is_stale() && self.reload().is_ok() {
             self.message = format!("Auto-synced from {}.", self.detached.as_deref().unwrap_or("disk"));
         }
+    }
+
+    pub fn poll_job(&mut self) {
+        let Some(rx) = &self.pending else { return };
+        self.message = match rx.try_recv() {
+            Ok(Ok(report)) => report,
+            Ok(Err(e)) => e.to_string(),
+            Err(TryRecvError::Empty) => return,
+            Err(TryRecvError::Disconnected) => "The request ended unexpectedly. Retry.".into(),
+        };
+        self.pending = None;
+        self.scroll.output = 0;
     }
 
     pub fn is_stale(&self) -> bool {
@@ -128,7 +144,7 @@ fn load_code(problem: &Problem) -> (PathBuf, String) {
 
 pub enum Page { List, Problem(ProblemView) }
 
-pub enum Action { Quit, LaunchEditor(EditorDef), SyncDetached, CopyCommand, None }
+pub enum Action { Quit, Online(Kind), LaunchEditor(EditorDef), SyncDetached, CopyCommand, None }
 
 pub struct App {
     pub catalog: Catalog,
@@ -252,6 +268,8 @@ pub fn problem_keys(app: &App, view: &ProblemView) -> Vec<(&'static str, &'stati
         ("o", "output"),
         ("c", if view.collapsed.code { "show code" } else { "hide code" }),
         ("Tab", "focus"),
+        ("r", "run"),
+        ("s", "submit"),
         ("y", "sync"),
         ("Y", "yank"),
     ]
@@ -311,6 +329,8 @@ fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
         KeyCode::Char('q') => return Action::Quit,
         KeyCode::Char('b') => { app.page = Page::List; return Action::None; }
         KeyCode::Char('x') => { app.toggle_solved(); return Action::None; }
+        KeyCode::Char('r') => return Action::Online(Kind::Run),
+        KeyCode::Char('s') => return Action::Online(Kind::Submit),
         KeyCode::Char('y') => return Action::SyncDetached,
         KeyCode::Char('Y') => return Action::CopyCommand,
         _ => {}
@@ -557,5 +577,6 @@ mod tests {
         let keys = problem_keys(&app, v);
         assert!(!keys.iter().any(|(k, _)| *k == "Enter"), "{keys:?}");
         assert!(keys.contains(&("y", "sync")) && keys.contains(&("Y", "yank")));
+        assert!(keys.contains(&("r", "run")) && keys.contains(&("s", "submit")));
     }
 }

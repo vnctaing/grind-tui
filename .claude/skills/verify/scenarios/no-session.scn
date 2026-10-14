@@ -1,0 +1,14 @@
+# Online run/submit without a saved session: r and s explain how to log in, offline; help bar lists them.
+size 140x40
+launch
+wait-for 0/167
+key Enter
+wait-for var twoSum
+key r
+expect Not signed in.
+snap no-session-run
+key s
+expect Not signed in.
+reject Running on LeetCode
+reject Submitting to LeetCode
+reject-file .grind-tui/session.json
