@@ -1,0 +1,29 @@
+{
+  "slug": "climbing-stairs",
+  "kind": "function",
+  "entry": "climbStairs",
+  "inputs": ["n"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[2],"out":2,"example":true},
+    {"in":[3],"out":3,"example":true},
+    {"in":[1],"out":1},
+    {"in":[4],"out":5},
+    {"in":[5],"out":8},
+    {"in":[6],"out":13},
+    {"in":[7],"out":21},
+    {"in":[8],"out":34},
+    {"in":[10],"out":89},
+    {"in":[12],"out":233},
+    {"in":[15],"out":987},
+    {"in":[20],"out":10946},
+    {"in":[25],"out":121393},
+    {"in":[30],"out":1346269},
+    {"in":[35],"out":14930352},
+    {"in":[40],"out":165580141},
+    {"in":[44],"out":1134903170},
+    {"in":[45],"out":1836311903}
+  ]
+}

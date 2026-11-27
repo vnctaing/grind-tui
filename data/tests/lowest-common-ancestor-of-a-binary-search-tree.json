@@ -1,0 +1,30 @@
+{
+  "slug": "lowest-common-ancestor-of-a-binary-search-tree",
+  "kind": "function",
+  "entry": "lowestCommonAncestor",
+  "inputs": ["root","p","q"],
+  "params": [{"tree":0},{"treeNode":[0,1]},{"treeNode":[0,2]}],
+  "output": "treeVal",
+  "check": "exact",
+  "cases": [
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],2,8],"out":6,"example":true},
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],2,4],"out":2,"example":true},
+    {"in":[[2,1],2,1],"out":2,"example":true},
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],7,9],"out":8},
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],0,5],"out":2},
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],3,5],"out":4},
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],4,3],"out":4},
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],6,9],"out":6},
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],9,6],"out":6},
+    {"in":[[6,2,8,0,4,7,9,null,null,3,5],0,4],"out":2},
+    {"in":[[2,1],1,2],"out":2},
+    {"in":[[5,4,null,3,null,2,null,1],1,3],"out":3},
+    {"in":[[1,null,2,null,3,null,4],2,4],"out":2},
+    {"in":[[-10,-20,5,null,-15,null,20],-20,-15],"out":-20},
+    {"in":[[-10,-20,5,null,-15,null,20],-15,20],"out":-10},
+    {"in":[[-1000000000,null,1000000000],-1000000000,1000000000],"out":-1000000000},
+    {"in":[[0,-1,1],0,1],"out":0},
+    {"in":[[93,41,615,9,53,560,668,0,12,50,80,202,612,619,765,null,null,null,34,49,null,75,90,97,343,565,613,null,640,702,875,null,null,null,null,73,null,85,null,null,190,242,475,562,592,null,null,633,667,676,760,821,878,56,null,null,null,156,197,213,266,402,534,null,null,566,600,null,635,664,null,null,683,749,762,793,826,876,924,null,59,144,173,null,199,204,241,null,319,360,452,528,553,null,579,null,603,null,null,647,666,null,697,744,759,null,764,772,816,824,846,null,null,896,985,null,67,108,152,159,181,null,null,null,210,237,null,285,335,350,374,446,466,525,529,552,null,568,589,null,610,644,656,null,null,694,null,715,null,751,null,null,null,null,776,808,818,null,null,835,868,891,911,956,999,66,69,107,132,151,null,null,172,176,184,null,null,214,null,284,300,322,342,null,351,366,399,414,447,458,471,494,null,null,null,544,null,567,577,581,null,null,null,null,null,null,null,null,null,712,743,null,753,775,784,794,null,817,null,829,839,861,null,883,null,903,913,951,968,990,null,null,null,68,null,100,null,130,141,null,null,171,null,null,177,null,null,null,236,271,null,286,314,320,null,null,null,null,null,365,372,392,null,407,438,null,450,453,460,468,474,482,516,535,548,null,null,null,null,null,null,707,713,737,null,null,null,774,null,null,789,null,799,null,null,null,831,null,840,857,862,880,888,null,904,null,null,933,null,958,978,986,null,null,null,98,103,111,null,null,null,166,null,null,null,227,null,269,279,null,null,311,null,null,null,363,null,369,null,390,null,405,410,420,440,null,null,null,null,null,null,null,null,null,null,null,490,null,null,null,null,null,549,703,null,null,714,724,742,null,null,785,null,797,804,null,null,null,null,856,null,null,864,null,null,887,null,null,909,926,939,null,964,972,984,null,null,null,null,102,null,null,125,160,null,220,null,null,null,null,null,304,null,null,null,null,null,null,null,null,null,409,null,null,423,null,null,483,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,851,null,null,null,886,null,null,910,null,null,null,943,null,null,null,973,980,null,null,null,119,null,null,null,null,null,302,310,null,null,null,433,null,null,null,null,null,null,null,null,null,null,null,null,null,null,114],697,560],"out":615},
+    {"in":[[-764351361,-834052297,-479622953,-994988485,-799172808,-624212067,-232679560,null,-952672486,-830642560,null,-745932653,-600540941,-426600948,-2601208,-969072507,-891491563,null,null,null,-657749573,null,-521051149,-464217605,-358309043,-32245063,467821724,null,null,null,null,null,-633510030,-570747976,null,null,null,-393726644,-324528358,-149975464,null,21483662,787550666,null,null,null,null,null,-380584549,null,-321897600,-229279143,null,null,338493658,507019856,828744627,null,-365619053,null,null,null,null,95299883,410873827,506347610,null,null,949722307,null,null,null,null,null,null,null,null,854016788],507019856,-657749573],"out":-479622953}
+  ]
+}

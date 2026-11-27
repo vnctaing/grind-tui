@@ -1,0 +1,28 @@
+{
+  "slug": "first-bad-version",
+  "kind": "interactive",
+  "entry": "solution",
+  "mock": "isBadVersion",
+  "inputs": ["n","bad"],
+  "maxCalls": 64,
+  "check": "exact",
+  "cases": [
+    {"in":[5,4],"out":4,"example":true},
+    {"in":[1,1],"out":1,"example":true},
+    {"in":[2,1],"out":1},
+    {"in":[2,2],"out":2},
+    {"in":[3,1],"out":1},
+    {"in":[3,3],"out":3},
+    {"in":[3,2],"out":2},
+    {"in":[10,1],"out":1},
+    {"in":[10,10],"out":10},
+    {"in":[10,7],"out":7},
+    {"in":[100,37],"out":37},
+    {"in":[7,5],"out":5},
+    {"in":[16,16],"out":16},
+    {"in":[2147483647,1],"out":1},
+    {"in":[2147483647,2147483647],"out":2147483647},
+    {"in":[2147483647,1234567890],"out":1234567890},
+    {"in":[1000000,999999],"out":999999}
+  ]
+}

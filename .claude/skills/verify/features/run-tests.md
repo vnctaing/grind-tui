@@ -28,12 +28,12 @@ Preconditions:
 - **Timeout.** Write `while (true) {}`, `key r`, `wait-for timed out after 2s ~ 15`.
 - **Load error.** Write unbalanced braces, `key r`, `wait-for could not load two-sum.js ~ 15`.
 - **Second suite.** `key b j Enter` opens Valid Parentheses, seeded with a correct solution; `key r` shows `✓`.
-- **No suite.** From the list, the 11th row (Lowest Common Ancestor of a Binary Search Tree) has no suite; `key r` shows `No tests for this problem yet.`
+- **No suite.** Search `group anag`, `Esc`, `Enter` opens Group Anagrams, a NeetCode-only problem with no suite; `key r` shows `No tests for this problem yet.`
 - **Node missing.** `scenarios/run-no-node.scn`: `no-node` before `launch`, then `key r`.
 
 ## Gotchas
 
-- The first 10 Grind 75 problems have suites, plus `reverse-linked-list`, `min-stack` and `lowest-common-ancestor-of-a-binary-tree`. Every other problem shows the no-suite message.
+- Every Grind 75 problem has a suite. NeetCode-only problems show the no-suite message.
 - While a run result is showing and Status has focus, Status takes 60% of the column; `Tab` or `o` moves focus away and it shrinks back to 35%.
 - At 80x24 the pass hint and the Node message wrap. Assert on their first words.
 - A timeout costs about 2 s per run, and the whole run is killed after 10 s.

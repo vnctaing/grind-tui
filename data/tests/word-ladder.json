@@ -1,0 +1,28 @@
+{
+  "slug": "word-ladder",
+  "kind": "function",
+  "entry": "ladderLength",
+  "inputs": ["beginWord","endWord","wordList"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["hit","cog",["hot","dot","dog","lot","log","cog"]],"out":5,"example":true},
+    {"in":["hit","cog",["hot","dot","dog","lot","log"]],"out":0,"example":true},
+    {"in":["a","c",["b","c"]],"out":2},
+    {"in":["a","c",["b"]],"out":0},
+    {"in":["hit","hot",["dot"]],"out":0},
+    {"in":["a","z",["z"]],"out":2},
+    {"in":["hit","hot",["hot"]],"out":2},
+    {"in":["hot","dog",["dot","dog"]],"out":3},
+    {"in":["hit","cog",["cog"]],"out":0},
+    {"in":["cat","dog",["cot","cog","dog","dot","cat"]],"out":4},
+    {"in":["aaa","ccc",["aaa","aab","aac","aba","abb","abc","aca","acb","acc","baa","bab","bac","bba","bbb","bbc","bca","bcb","bcc","caa","cab","cac","cba","cbb","cbc","cca","ccb","ccc"]],"out":4},
+    {"in":["aa","bb",["ab","ba","bb"]],"out":3},
+    {"in":["abcd","zyyx",["abcx","abyx","ayyx","zyyx"]],"out":5},
+    {"in":["hit","cog",["hot","dot","dog","lot","log","cog","hog"]],"out":4},
+    {"in":["red","tax",["ted","tex","red","tax","tad","den","rex","pee"]],"out":4},
+    {"in":["ab","cd",["cb","cd"]],"out":3},
+    {"in":["aaaa","cccc",["aaaa","aaab","aaac","aaba","aabb","aabc","aaca","aacb","aacc","abaa","abab","abac","abba","abbb","abbc","abca","abcb","abcc","acaa","acab","acac","acba","acbb","acbc","acca","accb","accc","baaa","baab","baac","baba","babb","babc","baca","bacb","bacc","bbaa","bbab","bbac","bbba","bbbb","bbbc","bbca","bbcb","bbcc","bcaa","bcab","bcac","bcba","bcbb","bcbc","bcca","bccb","bccc","caaa","caab","caac","caba","cabb","cabc","caca","cacb","cacc","cbaa","cbab","cbac","cbba","cbbb","cbbc","cbca","cbcb","cbcc","ccaa","ccab","ccac","ccba","ccbb","ccbc","ccca","cccb","cccc"]],"out":5}
+  ]
+}

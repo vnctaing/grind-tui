@@ -1,0 +1,27 @@
+{
+  "slug": "kth-smallest-element-in-a-bst",
+  "kind": "function",
+  "entry": "kthSmallest",
+  "inputs": ["root","k"],
+  "params": [{"tree":0},"json"],
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[[3,1,4,null,2],1],"out":1,"example":true},
+    {"in":[[5,3,6,2,4,null,null,1],3],"out":3,"example":true},
+    {"in":[[1],1],"out":1},
+    {"in":[[2,1],1],"out":1},
+    {"in":[[2,1],2],"out":2},
+    {"in":[[2,1,3],2],"out":2},
+    {"in":[[2,1,3],3],"out":3},
+    {"in":[[0],1],"out":0},
+    {"in":[[10000],1],"out":10000},
+    {"in":[[0,null,10000],2],"out":10000},
+    {"in":[[1,null,2,null,3,null,4],4],"out":4},
+    {"in":[[4,3,null,2,null,1],1],"out":1},
+    {"in":[[4,3,null,2,null,1],4],"out":4},
+    {"in":[[7939,1129,8314,389,4046,null,9390,null,430,3839,7640,9033,9654,null,null,2074,3863,4268,null,8673,9291,null,null,1399,2244,null,null,4141,5169,8565,8723,null,null,null,1731,2145,null,4086,null,5158,7445,null,null,null,null,null,1744,null,null,null,null,null,null,5683,7450],20],"out":7450},
+    {"in":[[3749,1005,3825,250,2319,3765,7589,null,267,2175,3464,null,null,4220,7984,null,852,1366,null,2623,3684,3926,5123,7768,8229,628,null,1277,2164,2328,3253,null,null,3830,4169,4959,5361,null,7853,8117,8277,null,null,1098,null,2027,null,null,null,3154,null,null,null,3944,null,4394,null,5258,6519,null,null,null,null,null,8681,null,null,null,2151,null,null,null,null,null,4743,null,null,5957,6927,8378,9577,2040,null,null,null,null,6352,6527,7193,null,null,9364,9632,null,null,null,null,null,6704,null,null,9003,null,null,9946,6598,null,8762,null,9925,null,null,null,null,8988,null,null,8942],1],"out":250},
+    {"in":[[2306,192,6077,185,2152,5530,8611,34,null,1619,2173,4554,5731,6550,9454,null,158,634,1908,null,2305,3045,5067,null,5781,6239,8128,8843,9735,76,null,448,873,1623,1928,2192,null,2447,3137,4737,5479,null,null,null,6431,6817,null,8621,9264,null,9839,null,null,287,520,753,903,null,1658,null,null,null,2229,2380,2850,null,3314,4683,4961,5102,5490,null,null,6745,7794,null,null,8854,9273,null,9903,null,421,null,null,744,872,null,1182,1630,null,null,null,2371,null,2559,2853,3214,3490,4569,null,null,null,null,null,null,null,6668,null,7579,7873,null,9088,null,9429,null,null,null,null,null,null,788,null,1126,1211,null,null,null,null,null,2587,null,3005,3190,null,3359,3782,null,null,null,null,7469,7654,7821,7989,8987,9107,9428,null,null,816,null,null,null,null,null,null,null,3014,null,null,null,null,3725,4300,7164,null,null,7711,null,null,7960,null,null,null,null,9132,9329,null,null,null,null,null,null,null,null,4437,6992],65],"out":6077}
+  ]
+}

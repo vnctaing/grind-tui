@@ -76,8 +76,11 @@ wait-for passed ~ 15
 expect Tests  ✓
 snap second-suite
 key b
-key j j j j j j j j j Enter
-wait-for Lowest Common Ancestor of a Binary Search Tree
+key /
+text group anag
+key Esc
+key Enter
+wait-for group-anagrams.js
 key r
 expect No tests for this problem yet.
 reject Tests

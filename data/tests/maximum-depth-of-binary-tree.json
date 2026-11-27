@@ -1,0 +1,27 @@
+{
+  "slug": "maximum-depth-of-binary-tree",
+  "kind": "function",
+  "entry": "maxDepth",
+  "inputs": ["root"],
+  "params": [{"tree":0}],
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[[3,9,20,null,null,15,7]],"out":3,"example":true},
+    {"in":[[1,null,2]],"out":2,"example":true},
+    {"in":[[]],"out":0},
+    {"in":[[1]],"out":1},
+    {"in":[[0]],"out":1},
+    {"in":[[1,2]],"out":2},
+    {"in":[[1,2,3]],"out":2},
+    {"in":[[1,2,null,3,null,4,null,5]],"out":5},
+    {"in":[[1,null,2,null,3,null,4,null,5]],"out":5},
+    {"in":[[-100,100]],"out":2},
+    {"in":[[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]],"out":4},
+    {"in":[[1,null,2,3]],"out":3},
+    {"in":[[65,78,95,null,24,-18,-46,null,91,3,78,null,null,null,null,null,-24]],"out":5},
+    {"in":[[-96,32,-48,null,-36,-81,-21,null,null,36,-54,-99,40,-86,null,-100,-16,80,null,67,53,null,15,null,null,-68,-88,82,41,81,75,null,null,null,null,null,51,-50,null,73,null,75,null,null,56,null,null,null,-63,null,null,null,null,null,-66,null,null,null,-69,null,-90,null,null,null,15]],"out":10},
+    {"in":[[18,-40,-8,-37,-81,null,82,65,93,null,-48,-87,null,78,-27,-87,null,null,3,36,39,-44,-58,97,null,null,81,97,35,-11,null,null,null,null,87,null,null,null,null,-10,null,-91,-4,93,77,null,null,null,null,40,null,-6,25,null,-19,-15,65,-5,-35,null,-78,-25,5,100,-59,72,12,81,null,null,-86,null,43,11,30,null,null,null,null,null,82,88,-71,null,-40,null,null,null,-21,null,null,null,null,1,38,null,null,null,null,null,null,null,null,-33,-74,null,null,null,null,null,null,null,null,90,null,null,39,null,-65,null,89,-27,86]],"out":14},
+    {"in":[[100,-3,-56,4,-75,11,-62,-25,-1,-23,-94,-68,null,35,93,82,68,-60,null,81,98,null,24,79,-36,86,-93,null,null,64,87,-1,39,null,22,null,5,90,85,84,87,null,null,25,24,null,null,null,49,null,-20,-100,56,null,-45,null,null,null,null,null,null,62,65,76,12,-26,-4,null,-59,-36,null,13,null,-15,55,25,null,-46,-56,-46,null,9,null,75,null,null,-7,68,null,null,-41,null,-82,null,-55,null,null,-12,null,16,93,46,-5,-96,-60,-11,null,-3,90,null,25,null,null,51,null,null,null,null,null,null,null,null,null,null,null,76,-6,null,62,null,null,3,null,null,null,null,null,null,null,-45,null,21,-97,77,null,70,-41,null,null,null,null,16,54,null,null,null,null,null,null,null,null,46,null,null,null,5,26,null,null,8,null,-82,null,49,null,-87,null,null,null,null,null,-99,null,null,null,null,-66,8,null,null,-27,null,null,null,null,null,-78,68]],"out":15}
+  ]
+}

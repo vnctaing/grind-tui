@@ -1,0 +1,29 @@
+{
+  "slug": "word-break",
+  "kind": "function",
+  "entry": "wordBreak",
+  "inputs": ["s","wordDict"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["leetcode",["leet","code"]],"out":true,"example":true},
+    {"in":["applepenapple",["apple","pen"]],"out":true,"example":true},
+    {"in":["catsandog",["cats","dog","sand","and","cat"]],"out":false,"example":true},
+    {"in":["a",["a"]],"out":true},
+    {"in":["a",["b"]],"out":false},
+    {"in":["aaaaaaa",["aaaa","aaa"]],"out":true},
+    {"in":["abc",["a","b"]],"out":false},
+    {"in":["cars",["car","ca","rs"]],"out":true},
+    {"in":["goalspecial",["go","goal","goals","special"]],"out":true},
+    {"in":["bb",["a","b","bbb","bbbb"]],"out":true},
+    {"in":["abcd",["a","abc","b","cd"]],"out":true},
+    {"in":["dogs",["dog","s","gs"]],"out":true},
+    {"in":["leetscode",["leet","code"]],"out":false},
+    {"in":["applepenapplepen",["apple","pen"]],"out":true},
+    {"in":["aaaaaaaaaaaaaaaaaaaaab",["a","aa","aaaa"]],"out":false},
+    {"in":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",["a","aa","aaa","aaaa"]],"out":true},
+    {"in":["abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz",["abcdefghijklm","nopqrstuvwxyz","abc","xyz"]],"out":true},
+    {"in":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",["a","aa","aaa","aaaa","aaaaa"]],"out":false}
+  ]
+}

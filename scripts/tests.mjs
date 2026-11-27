@@ -183,6 +183,23 @@ const describe = (report) => {
   return `${report.status}: ${report.message || report.detail}`;
 };
 
+function nesting(v) {
+  return Array.isArray(v) ? 1 + Math.max(0, ...v.map(nesting)) : 0;
+}
+
+function unreachedTreeValues(levelOrder) {
+  if (!Array.isArray(levelOrder) || levelOrder.length === 0) return null;
+  let parents = levelOrder[0] === null ? 0 : 1;
+  let next = 1;
+  while (parents > 0 && next < levelOrder.length) {
+    parents--;
+    for (const v of levelOrder.slice(next, next + 2)) if (v !== null) parents++;
+    next += 2;
+  }
+  const lost = levelOrder.slice(next).filter((v) => v !== null);
+  return lost.length ? lost : null;
+}
+
 function checkSlug(slug, tmp) {
   const errors = [];
   const fail = (gate, msg) => errors.push(`gate ${gate} ${msg}`);
@@ -219,6 +236,26 @@ function checkSlug(slug, tmp) {
       if (suite.kind !== 'codec' && !same(c.out, ex.out)) fail(2, `example ${i + 1} output changed: ${JSON.stringify(c.out)} vs statement ${JSON.stringify(ex.out)}`);
     });
   }
+
+  const treeArgs = suite.kind === 'codec' ? [0]
+    : (suite.params || []).flatMap((p) => (p && typeof p === 'object' && 'tree' in p ? [p.tree] : []));
+  cases.forEach((c, i) => {
+    const trees = treeArgs.map((a) => c.in[a]);
+    if (suite.output === 'tree' && c.out !== undefined) trees.push(c.out);
+    for (const t of trees) {
+      const lost = unreachedTreeValues(t);
+      if (lost) fail(3, `case ${i + 1} tree ${JSON.stringify(t).slice(0, 60)} has values no parent reaches: ${JSON.stringify(lost)}`);
+    }
+  });
+
+  const exampleCases = cases.filter((c) => c.example === true);
+  const maxDepth = (i) => Math.max(...exampleCases.map((c) => nesting(c.in[i])));
+  cases.forEach((c, i) => {
+    if (c.example || !Array.isArray(c.in)) return;
+    c.in.forEach((arg, a) => {
+      if (exampleCases.length && nesting(arg) > maxDepth(a)) fail(3, `case ${i + 1} argument ${a + 1} is nested ${nesting(arg)} deep, the examples at most ${maxDepth(a)}`);
+    });
+  });
 
   if (cases.length < MIN_CASES || cases.length > MAX_CASES) fail(3, `${cases.length} cases, need ${MIN_CASES} to ${MAX_CASES}`);
   const seen = new Map();

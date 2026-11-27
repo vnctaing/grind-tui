@@ -1,0 +1,29 @@
+{
+  "slug": "unique-paths",
+  "kind": "function",
+  "entry": "uniquePaths",
+  "inputs": ["m","n"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[3,7],"out":28,"example":true},
+    {"in":[3,2],"out":3,"example":true},
+    {"in":[1,1],"out":1},
+    {"in":[1,5],"out":1},
+    {"in":[5,1],"out":1},
+    {"in":[2,2],"out":2},
+    {"in":[2,3],"out":3},
+    {"in":[3,3],"out":6},
+    {"in":[4,4],"out":20},
+    {"in":[7,3],"out":28},
+    {"in":[10,10],"out":48620},
+    {"in":[1,100],"out":1},
+    {"in":[100,1],"out":1},
+    {"in":[2,100],"out":100},
+    {"in":[17,17],"out":601080390},
+    {"in":[16,20],"out":1855967520},
+    {"in":[12,13],"out":1352078},
+    {"in":[2,24],"out":24}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "serialize-and-deserialize-binary-tree",
+  "kind": "codec",
+  "entry": ["serialize","deserialize"],
+  "inputs": ["root"],
+  "cases": [
+    {"in":[[1,2,3,null,null,4,5]],"example":true},
+    {"in":[[]],"example":true},
+    {"in":[[1]]},
+    {"in":[[0]]},
+    {"in":[[-1000]]},
+    {"in":[[1,2]]},
+    {"in":[[1,null,2]]},
+    {"in":[[2,1]]},
+    {"in":[[1,2,3]]},
+    {"in":[[1,null,2,null,3,null,4]]},
+    {"in":[[5,4,null,3,null,2,null,1]]},
+    {"in":[[1,2,3,4,5,6,7]]},
+    {"in":[[1000,-1000,1000,-1000,null,null,1000]]},
+    {"in":[[0,0,0,null,0,0]]},
+    {"in":[[10,null,-10]]},
+    {"in":[[-438,812,697,535,-901,931,null,null,529,399,-900,-398,null,null,null,21,452,null,-419,null,null,null,-727,715,-107,null,null,671,-784,287,null,-175]]},
+    {"in":[[-160,401,-639,885,-983,569,772,-452,-10,962,-302,-368,-243,null,null,452,-172,-130,731,-663,null,null,-675,738,null,-479,-616,-636,-654,-727,-327,967,null,null,756,996,528,null,null,-158,null,null,-936,null,null,-26,null,null,null,null,null,825,815,null,null,746,null,879,-262,-188,286,461,null,null,null,620,null,-821,307,-231,-770,null,null,-578,134,-237,-843,null,null,null,null,null,null,null,null,918,null,null,-571,null,-525,null,571,451,null,806,null,null,null,null,-963,null,null,null,null,-391,996,null,null,null,null,-61]]},
+    {"in":[[165,-144,178,null,-796,337,-794,null,-675,79,950,-61,-872,383,-344,-618,-551,291,79,-777,-245,-650,-937,-615,null,402,967,null,null,-211,null,114,-816,846,null,-643,76,-434,-395,132,949,-167,null,null,null,659,null,null,545,null,null,-586,-48,-61,-978,null,null,258,null,-909,-147,503,-509,-864,16,-93,-128,-925,242,null,822,537,null,731,null,-783,214,null,null,null,null,null,514,-250,null,null,null,null,null,null,712,972,-617,90,60,-302,734,-935,547,null,546,null,-756,937,-448,null,302,null,null,null,null,null,null,-286,804,-627,-231,null,-412,43,-925,null,920,726,925,null,-718,370,-910,-290,null,null,-404,null,974,null,null,-589,null,null,null,null,-823,-154,704,null,null,354,null,56,795,null,null,null,-666,null,null,null,null,655,null,null,504,513,null,-88,null,null,null,-850,709,null,null,null,null,null,null,null,-540,null,464,320,604,560,null,null,479,-762,null,null,-584,null,-305,385,593,null,null,null,null,815,null,null,null,196,-266,-914,730,342,103,null,null,null,null,null,null,-906,-175,null,547,null,-602,null,-442,968,573,null,null,null,null,-214,null,null,null,null,null,478,null,null,-33,null,-750,331,null,null,-864,574,-475,null,null,-615,708,-877,null,-922,null,null,null,null,756,null,null,null,-837,null,null,null,null,null,null,null,null,-353,-69,-581,-949,-523,-793,null,null,null,982,null,null,null,null,null,null,null,null,-570]]},
+    {"in":[[631,507,815,109,-389,748,-262,-521,17,3,167,464,-455,-761,808,-290,-619,-642,-412,-772,467,350,-417,-91,-415,null,-848,93,696,464,449,748,-684,-217,704,null,-414,102,null,693,-110,178,-572,-49,-216,null,-997,null,299,338,807,null,null,255,-487,553,-419,868,-957,-465,333,281,null,-747,null,639,null,-14,-949,null,null,100,null,229,-953,null,-24,160,758,362,-77,-71,-213,-319,-14,263,-370,null,null,-524,-142,-970,null,-780,null,-118,-614,null,null,-966,435,697,null,-846,-877,-219,60,-391,833,-405,923,-753,-204,-132,null,663,494,908,136,141,-894,null,null,-180,-424,610,-116,198,-283,-845,-964,-513,-114,null,null,-424,139,-619,853,null,-686,null,null,-536,null,279,775,429,614,null,-800,null,null,-995,131,null,-528,null,null,259,null,null,898,-284,-379,-76,268,91,877,666,308,949,-369,-936,-891,null,null,-96,null,401,null,null,-168,null,-813,null,null,504,null,-747,384,null,null,null,22,null,null,337,-709,null,null,354,-994,989,269,-777,-188,537,-721,645,null,null,null,649,958,-818,579,null,null,null,null,null,584,-941,-369,null,null,655,-216,null,null,null,-914,null,null,null,-890,null,-724,null,null,null,null,null,null,null,null,null,null,null,null,null,null,801,-460,-922,-616,null,-401,null,-949,null,502,435,null,null,-275,522,-900,232,-856,366,692,-766,771,null,null,null,null,null,null,null,null,null,null,648,-994,null,736,null,null,-705,null,-548,null,null,null,null,null,null,706,771,-869,null,null,null,null,null,-480,null,null,null,null,null,null,881,681,null,null,838,-668,null,-930,null,422,800,null,null,null,null,null,null,-929,null,-972,null,null,211,-220,null,611,null,null,672,null,null,null,null,null,null,855,null,312,null,null,852,380,-51,-658,-590,-321,490,913,-469,null,null,450,null,-509,498,-962,null,null,null,85,null,null,null,null,null,null,null,null,null,null,425,-632,null,null,133,null,null,null,-40,-719,null,null,null,null,null,null,null,null,null,501,null,null,null,null,449,-937,null,null,null,675,222,null,-156,null,-150,-704,null,883,634,-966,-123,null,-800,600,null,null,272,null,null,871,3,925,null,null,null,684,-531,null,-569,null,null,87,-325,-406,-214,null,null,null,null,null,null,null,3,238,null,null,706,897,null,136,-222,43,630,170,-864,-724,-341,null,-432,null,613,null,-239,-876,null,null,null,null,null,null,-547,215,null,null,null,null,-330,639,null,null,661,237,null,null,null,null,null,null,null,null,534,24,null,null,null,null,null,null,0,null,null,447,-419,null,-944,null,70,null,null,null,null,null,null,-992,null,66,-458,-25,null,951,null,null,381,757,null,null,null,null,null,null,null,null,152,null,918,195,null,null,null,null,null,-929,null,463,null,null,857,null,null,null,-182,null,727,null,null,null,null,null,null,null,null,-577,914,null,null,null,null,null,null,null,null,null,null,null,null,null,879]]}
+  ]
+}

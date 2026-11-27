@@ -1,0 +1,31 @@
+{
+  "slug": "word-search",
+  "kind": "function",
+  "entry": "exist",
+  "inputs": ["board","word"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"ABCCED"],"out":true,"example":true},
+    {"in":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"SEE"],"out":true,"example":true},
+    {"in":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"ABCB"],"out":false,"example":true},
+    {"in":[[["a"]],"a"],"out":true},
+    {"in":[[["a"]],"b"],"out":false},
+    {"in":[[["a","b"]],"ba"],"out":true},
+    {"in":[[["a","b"]],"aba"],"out":false},
+    {"in":[[["a","a"]],"aaa"],"out":false},
+    {"in":[[["a","a"]],"aa"],"out":true},
+    {"in":[[["a","b","c"]],"cba"],"out":true},
+    {"in":[[["a","b","c"]],"bac"],"out":false},
+    {"in":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"ABCESEEEFS"],"out":false},
+    {"in":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"ABCDEF"],"out":false},
+    {"in":[[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]],"ABFSAB"],"out":false},
+    {"in":[[["a","a","a"],["a","a","a"],["a","a","a"]],"aaaaaaaaa"],"out":true},
+    {"in":[[["a","a","a"],["a","a","a"],["a","a","a"]],"aaaaaaaaaa"],"out":false},
+    {"in":[[["a","a","a"],["a","a","a"],["a","a","a"]],"aaaaaaaab"],"out":false},
+    {"in":[[["c","a","t"],["x","t","a"]],"cat"],"out":true},
+    {"in":[[["c","a","t"],["x","t","a"]],"tax"],"out":false},
+    {"in":[[["a"],["b"],["b"]],"bba"],"out":true}
+  ]
+}

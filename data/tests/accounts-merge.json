@@ -1,0 +1,27 @@
+{
+  "slug": "accounts-merge",
+  "kind": "function",
+  "entry": "accountsMerge",
+  "inputs": ["accounts"],
+  "params": null,
+  "output": "json",
+  "check": "unordered",
+  "cases": [
+    {"in":[[["John","johnsmith@mail.com","john_newyork@mail.com"],["John","johnsmith@mail.com","john00@mail.com"],["Mary","mary@mail.com"],["John","johnnybravo@mail.com"]]],"out":[["John","john00@mail.com","john_newyork@mail.com","johnsmith@mail.com"],["Mary","mary@mail.com"],["John","johnnybravo@mail.com"]],"example":true},
+    {"in":[[["Gabe","Gabe0@m.co","Gabe3@m.co","Gabe1@m.co"],["Kevin","Kevin3@m.co","Kevin5@m.co","Kevin0@m.co"],["Ethan","Ethan5@m.co","Ethan4@m.co","Ethan0@m.co"],["Hanzo","Hanzo3@m.co","Hanzo1@m.co","Hanzo0@m.co"],["Fern","Fern5@m.co","Fern1@m.co","Fern0@m.co"]]],"out":[["Ethan","Ethan0@m.co","Ethan4@m.co","Ethan5@m.co"],["Gabe","Gabe0@m.co","Gabe1@m.co","Gabe3@m.co"],["Hanzo","Hanzo0@m.co","Hanzo1@m.co","Hanzo3@m.co"],["Kevin","Kevin0@m.co","Kevin3@m.co","Kevin5@m.co"],["Fern","Fern0@m.co","Fern1@m.co","Fern5@m.co"]],"example":true},
+    {"in":[[["A","a@m.co"]]],"out":[["A","a@m.co"]]},
+    {"in":[[["John","j1@m.co"],["John","j2@m.co"]]],"out":[["John","j1@m.co"],["John","j2@m.co"]]},
+    {"in":[[["Ann","a1@m.co","a2@m.co"],["Ann","a2@m.co","a3@m.co"]]],"out":[["Ann","a1@m.co","a2@m.co","a3@m.co"]]},
+    {"in":[[["B","b1@m.co"],["B","b2@m.co"],["B","b1@m.co","b2@m.co"]]],"out":[["B","b1@m.co","b2@m.co"]]},
+    {"in":[[["Sam","s1@m.co","s2@m.co"],["Sam","s3@m.co"]]],"out":[["Sam","s1@m.co","s2@m.co"],["Sam","s3@m.co"]]},
+    {"in":[[["Zed","z@m.co"],["Zed","z@m.co"]]],"out":[["Zed","z@m.co"]]},
+    {"in":[[["C","c1@m.co","c2@m.co"],["C","c3@m.co","c4@m.co"],["C","c2@m.co","c3@m.co"]]],"out":[["C","c1@m.co","c2@m.co","c3@m.co","c4@m.co"]]},
+    {"in":[[["Q","zeta@m.co","alpha@m.co","mid@m.co"],["Q","mid@m.co","beta@m.co"]]],"out":[["Q","alpha@m.co","beta@m.co","mid@m.co","zeta@m.co"]]},
+    {"in":[[["Bob","bob@m.co"],["Bob","bob2@m.co"],["Bob","bob@m.co","bob3@m.co"]]],"out":[["Bob","bob3@m.co","bob@m.co"],["Bob","bob2@m.co"]]},
+    {"in":[[["Pat","pat@m.co","pat@m.c"]]],"out":[["Pat","pat@m.c","pat@m.co"]]},
+    {"in":[[["Lee","lee1@m.co"],["Lee","lee2@m.co"],["Lee","lee3@m.co"],["Lee","lee1@m.co","lee3@m.co"]]],"out":[["Lee","lee1@m.co","lee3@m.co"],["Lee","lee2@m.co"]]},
+    {"in":[[["Ken","k_1@m.co","k10@m.co","k2@m.co"]]],"out":[["Ken","k10@m.co","k2@m.co","k_1@m.co"]]},
+    {"in":[[["Max","xe0@m.co","xe1@m.co","xe2@m.co","xe3@m.co","xe4@m.co","xe5@m.co","xe6@m.co","xe7@m.co","xe8@m.co"]]],"out":[["Max","xe0@m.co","xe1@m.co","xe2@m.co","xe3@m.co","xe4@m.co","xe5@m.co","xe6@m.co","xe7@m.co","xe8@m.co"]]},
+    {"in":[[["Cy","e17@m.co","e8@m.co"],["Cy","e35@m.co","e23@m.co","e14@m.co"],["Ann","e18@m.co"],["Cy","e29@m.co","e26@m.co"],["Ben","e4@m.co"],["Ben","e13@m.co","e34@m.co"],["Cy","e29@m.co"],["Cy","e17@m.co"],["Ben","e25@m.co","e37@m.co"],["Cy","e17@m.co","e32@m.co"],["Cy","e38@m.co"],["Cy","e5@m.co","e29@m.co"],["Ben","e16@m.co"],["Ann","e21@m.co","e24@m.co","e9@m.co"],["Ben","e34@m.co"],["Ben","e31@m.co","e13@m.co","e19@m.co"],["Ben","e37@m.co"],["Ben","e22@m.co","e25@m.co"],["Ann","e39@m.co","e15@m.co"],["Ben","e28@m.co","e37@m.co"],["Ben","e13@m.co"],["Ann","e39@m.co"],["Cy","e29@m.co","e17@m.co"],["Ben","e37@m.co","e7@m.co"],["Cy","e35@m.co"],["Cy","e29@m.co","e2@m.co"],["Cy","e14@m.co","e20@m.co","e11@m.co"],["Ben","e7@m.co","e10@m.co","e1@m.co"],["Ben","e25@m.co"],["Ann","e36@m.co","e39@m.co"],["Ben","e28@m.co"],["Ben","e13@m.co","e7@m.co","e4@m.co"],["Cy","e5@m.co","e11@m.co"],["Cy","e23@m.co","e14@m.co"],["Ann","e39@m.co","e6@m.co"],["Cy","e29@m.co","e20@m.co"],["Ann","e21@m.co","e15@m.co","e30@m.co"],["Cy","e32@m.co"],["Ann","e18@m.co","e15@m.co"],["Ben","e22@m.co","e28@m.co"]]],"out":[["Cy","e11@m.co","e14@m.co","e17@m.co","e20@m.co","e23@m.co","e26@m.co","e29@m.co","e2@m.co","e32@m.co","e35@m.co","e5@m.co","e8@m.co"],["Ann","e15@m.co","e18@m.co","e21@m.co","e24@m.co","e30@m.co","e36@m.co","e39@m.co","e6@m.co","e9@m.co"],["Ben","e10@m.co","e13@m.co","e19@m.co","e1@m.co","e22@m.co","e25@m.co","e28@m.co","e31@m.co","e34@m.co","e37@m.co","e4@m.co","e7@m.co"],["Cy","e38@m.co"],["Ben","e16@m.co"]]}
+  ]
+}

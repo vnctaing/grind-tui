@@ -1,0 +1,29 @@
+{
+  "slug": "balanced-binary-tree",
+  "kind": "function",
+  "entry": "isBalanced",
+  "inputs": ["root"],
+  "params": [{"tree":0}],
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[[3,9,20,null,null,15,7]],"out":true,"example":true},
+    {"in":[[1,2,2,3,3,null,null,4,4]],"out":false,"example":true},
+    {"in":[[]],"out":true,"example":true},
+    {"in":[[1]],"out":true},
+    {"in":[[1,2]],"out":true},
+    {"in":[[1,null,2]],"out":true},
+    {"in":[[1,null,2,null,3]],"out":false},
+    {"in":[[1,2,null,3]],"out":false},
+    {"in":[[1,2,2,null,null,3,3]],"out":true},
+    {"in":[[1,2,2,3,null,null,3,4,null,null,4]],"out":false},
+    {"in":[[10000,-10000]],"out":true},
+    {"in":[[0,null,0,null,0]],"out":false},
+    {"in":[[1,2,3,4,5,6,7]],"out":true},
+    {"in":[[1,2,3,4,5,6,7,8,null,null,null,null,null,null,9]],"out":true},
+    {"in":[[1,2,65,3,34,66,97,4,19,35,50,67,82,98,113,5,12,20,27,36,43,51,58,68,75,83,90,99,106,114,121,6,9,13,16,21,24,28,31,37,40,44,47,52,55,59,62,69,72,76,79,84,87,91,94,100,103,107,110,115,118,122,125,7,8,10,11,14,15,17,18,22,23,25,26,29,30,32,33,38,39,41,42,45,46,48,49,53,54,56,57,60,61,63,64,70,71,73,74,77,78,80,81,85,86,88,89,92,93,95,96,101,102,104,105,108,109,111,112,116,117,119,120,123,124,126,127]],"out":true},
+    {"in":[[128,129,144,130,137,145,152,131,134,138,141,146,149,153,156,132,133,135,136,139,140,142,143,147,148,150,151,154,155,157,158,159,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,160]],"out":false},
+    {"in":[[161,162,null,163,null,164,null,165,null,166,null,167,null,168,null,169,null,170,null,171,null,172,null,173,null,174,null,175,null,176,null,177,null,178,null,179,null,180,null,181,null,182,null,183,null,184,null,185,null,186,null,187,null,188,null,189,null,190,null,191,null,192,null,193,null,194,null,195,null,196,null,197,null,198,null,199,null,200,null,201,null,202,null,203,null,204,null,205,null,206,null,207,null,208,null,209,null,210,null,211,null,212,null,213,null,214,null,215,null,216,null,217,null,218,null,219,null,220,null,221,null,222,null,223,null,224,null,225,null,226,null,227,null,228,null,229,null,230,null,231,null,232,null,233,null,234,null,235,null,236,null,237,null,238,null,239,null,240,null,241,null,242,null,243,null,244,null,245,null,246,null,247,null,248,null,249,null,250,null,251,null,252,null,253,null,254,null,255,null,256,null,257,null,258,null,259,null,260,null,261,null,262,null,263,null,264,null,265,null,266,null,267,null,268,null,269,null,270,null,271,null,272,null,273,null,274,null,275,null,276,null,277,null,278,null,279,null,280]],"out":false},
+    {"in":[[4881,-3555,-5497,-1994,-8503,7852,-1101,8533,-9476,-1352,-3710,6767,null,null,null,2563,-2779,-6987,-7478,-4530,null,986,4772,9103,7809,-6768,-6602,-2061,-467,-4124,-2342,4700,1924,null,null,null,3423,null,null,null,7019,3190,-1453,null,null,null,null,-6453,-722,-4250,1564,8460,-3371,-3875,-3710,5200,-5381,-5844,-1291,null,9793,7977,null,null,null,null,null,-865,6850,2877,null,null,6612,-4802,6415,null,5793,null,-6149,null,-1133,-5325,null,-1285,-3494,-7999,6964,null,-2849,-1323,2583,null,null,null,null,3077,-9244,null,null,-6373,3770,null,null,null,null,null,null,null,null,null,null,7244,null,null,null,839,8719,-887,-7226,null,null,-5456,null,null,null,1803,-9524,5751,8178,-3715,2648,null,null,-6915,-3510,-867,-7877,6517,8975,null,null,-6251,6259,null,null,null,null,null,null,-4570,-7684,2061,null,null,9737,-2204,-1911,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,-1589,9292,-549,null,-9434,null,null,null,null,null,null,null,null,null,1013,null,175]],"out":false}
+  ]
+}

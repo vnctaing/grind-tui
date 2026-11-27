@@ -1,0 +1,27 @@
+{
+  "slug": "letter-combinations-of-a-phone-number",
+  "kind": "function",
+  "entry": "letterCombinations",
+  "inputs": ["digits"],
+  "params": null,
+  "output": "json",
+  "check": "unordered",
+  "cases": [
+    {"in":["23"],"out":["ad","ae","af","bd","be","bf","cd","ce","cf"],"example":true},
+    {"in":["2"],"out":["a","b","c"],"example":true},
+    {"in":["7"],"out":["p","q","r","s"]},
+    {"in":["9"],"out":["w","x","y","z"]},
+    {"in":["22"],"out":["aa","ab","ac","ba","bb","bc","ca","cb","cc"]},
+    {"in":["99"],"out":["ww","wx","wy","wz","xw","xx","xy","xz","yw","yx","yy","yz","zw","zx","zy","zz"]},
+    {"in":["32"],"out":["da","db","dc","ea","eb","ec","fa","fb","fc"]},
+    {"in":["85"],"out":["tj","tk","tl","uj","uk","ul","vj","vk","vl"]},
+    {"in":["237"],"out":["adp","adq","adr","ads","aep","aeq","aer","aes","afp","afq","afr","afs","bdp","bdq","bdr","bds","bep","beq","ber","bes","bfp","bfq","bfr","bfs","cdp","cdq","cdr","cds","cep","ceq","cer","ces","cfp","cfq","cfr","cfs"]},
+    {"in":["456"],"out":["gjm","gjn","gjo","gkm","gkn","gko","glm","gln","glo","hjm","hjn","hjo","hkm","hkn","hko","hlm","hln","hlo","ijm","ijn","ijo","ikm","ikn","iko","ilm","iln","ilo"]},
+    {"in":["2222"],"out":["aaaa","aaab","aaac","aaba","aabb","aabc","aaca","aacb","aacc","abaa","abab","abac","abba","abbb","abbc","abca","abcb","abcc","acaa","acab","acac","acba","acbb","acbc","acca","accb","accc","baaa","baab","baac","baba","babb","babc","baca","bacb","bacc","bbaa","bbab","bbac","bbba","bbbb","bbbc","bbca","bbcb","bbcc","bcaa","bcab","bcac","bcba","bcbb","bcbc","bcca","bccb","bccc","caaa","caab","caac","caba","cabb","cabc","caca","cacb","cacc","cbaa","cbab","cbac","cbba","cbbb","cbbc","cbca","cbcb","cbcc","ccaa","ccab","ccac","ccba","ccbb","ccbc","ccca","cccb","cccc"]},
+    {"in":["7777"],"out":["pppp","pppq","pppr","ppps","ppqp","ppqq","ppqr","ppqs","pprp","pprq","pprr","pprs","ppsp","ppsq","ppsr","ppss","pqpp","pqpq","pqpr","pqps","pqqp","pqqq","pqqr","pqqs","pqrp","pqrq","pqrr","pqrs","pqsp","pqsq","pqsr","pqss","prpp","prpq","prpr","prps","prqp","prqq","prqr","prqs","prrp","prrq","prrr","prrs","prsp","prsq","prsr","prss","pspp","pspq","pspr","psps","psqp","psqq","psqr","psqs","psrp","psrq","psrr","psrs","pssp","pssq","pssr","psss","qppp","qppq","qppr","qpps","qpqp","qpqq","qpqr","qpqs","qprp","qprq","qprr","qprs","qpsp","qpsq","qpsr","qpss","qqpp","qqpq","qqpr","qqps","qqqp","qqqq","qqqr","qqqs","qqrp","qqrq","qqrr","qqrs","qqsp","qqsq","qqsr","qqss","qrpp","qrpq","qrpr","qrps","qrqp","qrqq","qrqr","qrqs","qrrp","qrrq","qrrr","qrrs","qrsp","qrsq","qrsr","qrss","qspp","qspq","qspr","qsps","qsqp","qsqq","qsqr","qsqs","qsrp","qsrq","qsrr","qsrs","qssp","qssq","qssr","qsss","rppp","rppq","rppr","rpps","rpqp","rpqq","rpqr","rpqs","rprp","rprq","rprr","rprs","rpsp","rpsq","rpsr","rpss","rqpp","rqpq","rqpr","rqps","rqqp","rqqq","rqqr","rqqs","rqrp","rqrq","rqrr","rqrs","rqsp","rqsq","rqsr","rqss","rrpp","rrpq","rrpr","rrps","rrqp","rrqq","rrqr","rrqs","rrrp","rrrq","rrrr","rrrs","rrsp","rrsq","rrsr","rrss","rspp","rspq","rspr","rsps","rsqp","rsqq","rsqr","rsqs","rsrp","rsrq","rsrr","rsrs","rssp","rssq","rssr","rsss","sppp","sppq","sppr","spps","spqp","spqq","spqr","spqs","sprp","sprq","sprr","sprs","spsp","spsq","spsr","spss","sqpp","sqpq","sqpr","sqps","sqqp","sqqq","sqqr","sqqs","sqrp","sqrq","sqrr","sqrs","sqsp","sqsq","sqsr","sqss","srpp","srpq","srpr","srps","srqp","srqq","srqr","srqs","srrp","srrq","srrr","srrs","srsp","srsq","srsr","srss","sspp","sspq","sspr","ssps","ssqp","ssqq","ssqr","ssqs","ssrp","ssrq","ssrr","ssrs","sssp","sssq","sssr","ssss"]},
+    {"in":["79"],"out":["pw","px","py","pz","qw","qx","qy","qz","rw","rx","ry","rz","sw","sx","sy","sz"]},
+    {"in":["98"],"out":["wt","wu","wv","xt","xu","xv","yt","yu","yv","zt","zu","zv"]},
+    {"in":["3"],"out":["d","e","f"]},
+    {"in":["64"],"out":["mg","mh","mi","ng","nh","ni","og","oh","oi"]}
+  ]
+}
