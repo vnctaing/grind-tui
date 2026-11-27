@@ -1,0 +1,29 @@
+{
+  "slug": "invert-binary-tree",
+  "kind": "function",
+  "entry": "invertTree",
+  "inputs": ["root"],
+  "params": [{"tree":0}],
+  "output": "tree",
+  "check": "exact",
+  "cases": [
+    {"in":[[4,2,7,1,3,6,9]],"out":[4,7,2,9,6,3,1],"example":true},
+    {"in":[[2,1,3]],"out":[2,3,1],"example":true},
+    {"in":[[]],"out":[],"example":true},
+    {"in":[[1]],"out":[1]},
+    {"in":[[1,2]],"out":[1,null,2]},
+    {"in":[[1,null,2]],"out":[1,2]},
+    {"in":[[1,2,null,3]],"out":[1,null,2,null,3]},
+    {"in":[[1,null,2,null,3]],"out":[1,2,null,3]},
+    {"in":[[1,2,3,4,5,6,7]],"out":[1,3,2,7,6,5,4]},
+    {"in":[[5,4,8,11,null,13,4,7,2,null,null,null,1]],"out":[5,8,4,4,13,null,11,1,null,null,null,2,7]},
+    {"in":[[2,1,3,null,null,4]],"out":[2,3,1,null,4]},
+    {"in":[[1,1,1,1,1,1,1]],"out":[1,1,1,1,1,1,1]},
+    {"in":[[0,-1,1,-100,100]],"out":[0,1,-1,null,null,100,-100]},
+    {"in":[[-100,100]],"out":[-100,null,100]},
+    {"in":[[1,2,2,3,4,4,3]],"out":[1,2,2,3,4,4,3]},
+    {"in":[[47,18,95,-43,46,95,67,null,94,null,null,-99,8,-56,-22,-83,null,-91,null,-40,18,-53,-64,-95,42,-25,-8,77,57,null,null,68,-10,-64,3,-55,-99,-77,19,24,-12,null,57,null,-3,null,null,null,-87,null,null,-40,99,22,-97,47,-13,null,-23,-74,16,-6,-50,-95,null,null,-69,-43,45,null,16,-12,null,-33,null,null,null,null,null,9,68,3,-30,-5,17,null,null,-85,null,82,64,null,55,-65,-32,null,null,null,null,null,null,96,87,60,39,null,null,null,null,null,null,9,38,null,67,90,-38,17,57,-31,null,null,null,null,null,null,null,null,null,null,null,null,null,-17,39,94,47,71,17,null,40,null,49,null,null,35,-61,null,null,null,-36,null,null,null,null,null,null,49,-72,null,null,null,null,null,null,null,null,46,null,74,null,null,null,null,null,null,-72,24,-58,null,null,68,null,null,null,null,68,null,null,null,90]],"out":[47,95,18,67,95,46,-43,-22,-56,8,-99,null,null,94,null,42,-95,-64,-53,18,-40,null,-91,null,-83,-12,24,19,-77,-99,-55,3,-64,-10,68,null,null,57,77,-8,-25,45,-43,-69,null,null,-95,-50,-6,16,-74,-23,null,-13,47,-97,22,99,-40,null,null,-87,null,null,null,-3,null,57,null,39,60,87,96,null,null,null,null,null,null,-32,-65,55,null,64,82,null,-85,null,null,17,-5,-30,3,68,9,null,null,null,null,null,-33,null,-12,16,null,49,null,40,null,17,71,47,94,39,-17,null,null,null,null,null,null,null,null,null,null,null,null,null,-31,57,17,-38,90,67,null,38,9,null,null,null,null,null,null,null,null,null,null,null,74,null,46,null,null,null,null,null,null,null,null,-72,49,null,null,null,null,null,null,-36,null,null,null,-61,35,null,null,null,null,68,null,null,null,null,68,null,null,-58,24,-72,null,null,null,null,null,null,null,null,null,90]},
+    {"in":[[100,99,null,98,null,97,null,96,null,95,null,94,null,93,null,92,null,91,null,90,null,89,null,88,null,87,null,86,null,85,null,84,null,83,null,82,null,81,null,80,null,79,null,78,null,77,null,76,null,75,null,74,null,73,null,72,null,71,null,70,null,69,null,68,null,67,null,66,null,65,null,64,null,63,null,62,null,61,null,60,null,59,null,58,null,57,null,56,null,55,null,54,null,53,null,52,null,51,null,50,null,49,null,48,null,47,null,46,null,45,null,44,null,43,null,42,null,41,null,40,null,39,null,38,null,37,null,36,null,35,null,34,null,33,null,32,null,31,null,30,null,29,null,28,null,27,null,26,null,25,null,24,null,23,null,22,null,21,null,20,null,19,null,18,null,17,null,16,null,15,null,14,null,13,null,12,null,11,null,10,null,9,null,8,null,7,null,6,null,5,null,4,null,3,null,2,null,1]],"out":[100,null,99,null,98,null,97,null,96,null,95,null,94,null,93,null,92,null,91,null,90,null,89,null,88,null,87,null,86,null,85,null,84,null,83,null,82,null,81,null,80,null,79,null,78,null,77,null,76,null,75,null,74,null,73,null,72,null,71,null,70,null,69,null,68,null,67,null,66,null,65,null,64,null,63,null,62,null,61,null,60,null,59,null,58,null,57,null,56,null,55,null,54,null,53,null,52,null,51,null,50,null,49,null,48,null,47,null,46,null,45,null,44,null,43,null,42,null,41,null,40,null,39,null,38,null,37,null,36,null,35,null,34,null,33,null,32,null,31,null,30,null,29,null,28,null,27,null,26,null,25,null,24,null,23,null,22,null,21,null,20,null,19,null,18,null,17,null,16,null,15,null,14,null,13,null,12,null,11,null,10,null,9,null,8,null,7,null,6,null,5,null,4,null,3,null,2,null,1]},
+    {"in":[[87,-36,-100,74,60,30,-99,null,null,88,5,25,-17,-22,null,87,59,-49,15,52,95,-3,null,-59,92,-2,-78,null,null,null,null,53,null,null,null,null,null,null,null,null,null,null,27,20,-12,-49,-78,null,null,null,99,null,94,-51,-68,19,null,null,-10,null,null,null,null,null,null,null,51,null,55]],"out":[87,-100,-36,-99,30,60,74,null,-22,-17,25,5,88,null,null,92,-59,null,-3,95,52,15,-49,59,87,27,null,null,null,null,null,null,null,null,null,null,53,null,null,null,null,-78,-2,99,null,null,null,-78,-49,-12,20,null,null,-10,null,null,19,-68,-51,94,null,null,null,55,null,51]}
+  ]
+}

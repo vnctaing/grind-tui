@@ -8,6 +8,17 @@ var twoSum = function(nums, target) {
   }
 };
 EOF
+write .grind-tui/valid-parentheses.js
+var isValid = function(s) {
+  const close = { ')': '(', ']': '[', '}': '{' };
+  const stack = [];
+  for (const ch of s) {
+    if (close[ch] === undefined) stack.push(ch);
+    else if (stack.pop() !== close[ch]) return false;
+  }
+  return stack.length === 0;
+};
+EOF
 launch
 wait-for 0/167
 key Enter
@@ -16,7 +27,7 @@ expect r run tests
 reject Tests
 key r
 wait-for passed ~ 15
-expect Tests  ✓ 12/12 passed
+expect Tests  ✓ 17/17 passed
 expect (r to re-run
 expect-ansi 48;2;255;42;109m Status
 snap pass
@@ -28,7 +39,7 @@ var twoSum = function(nums, target) {
 EOF
 key r
 wait-for ✗ ~ 15
-expect Tests  ✗ 0/12 passed
+expect Tests  ✗ 0/17 passed
 expect case 1 (example)
 expect nums     = [2,7,11,15]
 expect target   = 9
@@ -60,6 +71,13 @@ snap load-error
 key b
 key j Enter
 wait-for Valid Parentheses
+key r
+wait-for passed ~ 15
+expect Tests  ✓
+snap second-suite
+key b
+key j j j j j j j j j Enter
+wait-for Lowest Common Ancestor of a Binary Search Tree
 key r
 expect No tests for this problem yet.
 reject Tests
