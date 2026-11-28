@@ -53,6 +53,7 @@ wait-for ✗ 15/16 passed ~ 15
 expect case 16
 expect first difference at [300]: expected -1, got 7
 snap long-diff
+key Tab
 key j j j j j
 expect-ansi …,1,1,(-1,1,1,){4}
 expect-ansi …[-01,]{30,60},7,1,1,-1

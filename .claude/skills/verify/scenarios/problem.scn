@@ -1,4 +1,4 @@
-# Problem page: Description on top, Tests below with the watched path, no code preview, panels (p/o), Tab focus, yank (Y); a state.json from the multi-language version still loads.
+# Problem page: Description on top, Tests below with the watched path, no code preview, panels (p/o hide on the first press), Tab focus, auto-runs keep focus, yank (Y) message in the footer; a state.json from the multi-language version still loads.
 size 140x40
 write .grind-tui/state.json
 {"solved":[1],"last_problem_id":1,"language":"rust"}
@@ -14,28 +14,29 @@ reject read-only
 reject open in
 reject Examples
 wait-for passed ~ 15
-expect-ansi 48;2;255;42;109m Tests
+expect-ansi 48;2;255;42;109m Description
+expect r run tests • Tab focus • p desc • o tests • b back • q quit
 snap watch-page
 key Enter
 text zzz
 reject zzz
 expect-file .grind-tui/two-sum.js ~ var twoSum = function(nums, target) {
 reject-file .grind-tui/two-sum.js ~ zzz
-key Tab
-expect-ansi 48;2;255;42;109m Description
 key j
 reject You are given an array
 key k
 expect You are given an array
 key Tab
 expect-ansi 48;2;255;42;109m Tests
-key p p
+key Tab
+expect-ansi 48;2;255;42;109m Description
+key p
 reject You are given an array
 expect Description  p to expand
 snap desc-collapsed
 key p
 expect You are given an array
-key o o
+key o
 reject watching ~/.grind-tui/two-sum.js
 expect Tests  o to expand
 snap tests-collapsed
@@ -46,7 +47,12 @@ expect watching ~/.grind-tui/two-sum.js
 reject var twoSum
 key Y
 expect Copied: nvim
+reject r run tests
 expect-file clipboard.txt ~ two-sum.js
+snap yank-footer
+key k
+reject Copied: nvim
+expect r run tests
 key l
 reject two-sum.rs
 reject impl Solution

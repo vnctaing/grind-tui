@@ -41,7 +41,7 @@ pub(super) fn draw_list_page(f: &mut Frame, app: &mut App) {
     draw_tabs(f, tabs, app);
     draw_search(f, search, app);
     draw_table(f, table, app);
-    f.render_widget(Paragraph::new(theme::help_line(&list_keys(app))), help);
+    f.render_widget(Paragraph::new(theme::fitted_help_line(&list_keys(app), help.width)), help);
 }
 
 fn draw_header(f: &mut Frame, area: Rect, app: &App) {
@@ -365,6 +365,23 @@ mod tests {
         for (x, y) in gaps {
             let cell = &buf[(x, y)];
             assert_eq!((cell.fg, cell.bg), (t::FG, t::BG), "gap cell ({x}, {y})");
+        }
+    }
+
+    #[test]
+    fn help_bar_never_cuts_an_item() {
+        let mut app = app();
+        app.query = "tree".into();
+        app.refilter();
+        for width in [20, 40, 50, 60, 80, 140] {
+            let buf = render(&mut app, width, 24);
+            let bottom = line(&buf, 23);
+            let bottom = bottom.trim();
+            assert!(
+                list_keys(&app).iter().any(|(_, desc)| bottom.ends_with(desc)),
+                "help bar cut at width {width}: {bottom:?}"
+            );
+            assert!(bottom.starts_with("Esc clear"), "{bottom:?}");
         }
     }
 

@@ -1,9 +1,9 @@
-# Watch mode: opening runs the suite with no key, and each save of the solution file re-runs it.
+# Watch mode: opening runs the suite with no key, each save of the solution file re-runs it, and a slow re-run keeps the last result on screen.
 size 140x40
 launch
 wait-for 0/167
 key Enter
-wait-for Tests  ✗ 0/17 passed ~ 15
+wait-for ✗ 0/17 passed ~ 15
 expect watching ~/.grind-tui/two-sum.js
 snap opened-starter
 write .grind-tui/two-sum.js
@@ -16,7 +16,7 @@ var twoSum = function(nums, target) {
 };
 EOF
 wait-for ✓ 17/17 ~ 15
-expect Tests  ✓ 17/17 passed
+expect ✓ 17/17 passed
 reject Auto-synced
 reject const seen
 snap saved-correct
@@ -26,9 +26,22 @@ var twoSum = function(nums, target) {
 };
 EOF
 wait-for ✗ ~ 15
-expect Tests  ✗ 0/17 passed
+expect ✗ 0/17 passed
 expect got        [0,0]
 reject return [0, 0];
 snap saved-wrong
+write .grind-tui/two-sum.js
+const start = Date.now();
+while (Date.now() - start < 1500) {}
+var twoSum = function(nums, target) {
+  return [0, 0];
+};
+EOF
+wait-for running… ~ 5
+expect ✗ 0/17 passed
+expect got        [0,0]
+snap rerun-keeps-result
+wait-for ─ watching ~/.grind-tui/two-sum.js ~ 15
+expect ✗ 0/17 passed
 key q
 expect-exit 0

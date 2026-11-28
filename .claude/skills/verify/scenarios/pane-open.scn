@@ -25,7 +25,6 @@ text :w
 key Enter
 pane 0
 wait-for ✓ 17/17 ~ 15
-expect Opened vim in a new tmux pane.
 panes 2
 snap grind-reran-on-save
 expect-file .grind-tui/two-sum.js ~ const seen = new Map()

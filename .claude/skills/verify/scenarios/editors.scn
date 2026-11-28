@@ -11,7 +11,6 @@ launch
 key Enter
 wait-for watching ~/.grind-tui/two-sum.js
 expect v vim
-expect C Cursor
 key X
 expect Blocked: 'rm' is not a trusted editor
 key v
@@ -23,7 +22,7 @@ key Escape
 text :wq
 key Enter
 wait-for Back from vim.
-wait-for Tests  ✗ 0/17 passed ~ 15
+wait-for ✗ 0/17 passed ~ 15
 reject // edited in vim
 snap vim-returned
 expect-file .grind-tui/two-sum.js ~ // edited in vim
@@ -31,7 +30,7 @@ key C
 expect Opened in Cursor.
 sleep 2
 expect-file .grind-tui/two-sum.js ~ // saved by cursor stub
-wait-for Tests  ✗ 0/17 passed ~ 15
+wait-for ✗ 0/17 passed ~ 15
 snap cursor-saved
 expect-file launched.txt ~ cursor
 key q

@@ -62,7 +62,7 @@ Scenario steps, one per line (`#` lines are comments):
 | `reject-file REL [~ TEXT]` | `$HOME/REL` is absent, or lacks TEXT. |
 | `expect-exit CODE` | The app exited with CODE (pane is dead). |
 
-Stable handles to assert on are the Tests panel title (`watching ~/.grind-tui/two-sum.js`), the run results (`Tests  ✓ 17/17 passed`, `Tests  ✗ 0/17 passed`), the messages from `src/tui/mod.rs` and `src/tui/app.rs` (`Back from vim.`, `Opened in Cursor.`, `Copied: nvim …`, `No tests for this problem yet.`), and the counters (`167 problems`, `0/167`). Pick strings that only the new state can produce: `passed` matches both a pass and a failure, so wait for `✓ 17/17` to prove a pass.
+Stable handles to assert on are the Tests panel title (`watching ~/.grind-tui/two-sum.js`), the run results (`✓ 17/17 passed`, `✗ 0/17 passed`), the messages from `src/tui/mod.rs` and `src/tui/app.rs` (`Back from vim.`, `Opened in Cursor.`, `Copied: nvim …`, `No tests for this problem yet.`), and the counters (`167 problems`, `0/167`). Pick strings that only the new state can produce: `passed` matches both a pass and a failure, so wait for `✓ 17/17` to prove a pass.
 
 ## Evidence
 
