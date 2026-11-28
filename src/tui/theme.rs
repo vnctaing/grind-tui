@@ -88,6 +88,14 @@ pub fn help_line(items: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
+pub fn fitted_help_line(items: &[(&str, &str)], width: u16) -> Line<'static> {
+    let fits = (0..=items.len())
+        .rev()
+        .find(|&n| help_line(&items[..n]).width() <= usize::from(width))
+        .unwrap_or(0);
+    help_line(&items[..fits])
+}
+
 pub fn panel(title: &str, hint: &str, focused: bool) -> Block<'static> {
     let (border, title_span) = if focused {
         (t::MAGENTA, pill(title, t::BG, t::MAGENTA))

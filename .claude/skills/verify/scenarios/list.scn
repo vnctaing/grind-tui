@@ -1,4 +1,4 @@
-# List page: filters (t), search (/), open (Enter), back (b), solved (x), quit (q).
+# List page: filters (t), search (/), Esc clears an applied search, open (Enter), back (b), solved (x), quit (q).
 size 140x40
 launch
 wait-for 167 problems
@@ -24,6 +24,13 @@ wait-for valid-parentheses.js
 snap opened
 key b
 wait-for problems
+expect Esc clear
+expect matches
+key Esc
+expect 167 problems
+reject Esc clear
+reject matches
+snap search-cleared
 key x
 expect 1/167
 snap solved

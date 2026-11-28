@@ -1,6 +1,6 @@
 use super::app::{problem_keys, App, Panel, ProblemView, RunState};
 use super::markdown::render_markdown;
-use super::theme::{self, help_line, panel, t};
+use super::theme::{self, fitted_help_line, panel, t};
 use crate::catalog::{Body, Problem};
 use crate::runner::{Failure, Outcome, Report, Verdict};
 use ratatui::{
@@ -14,23 +14,26 @@ use ratatui::{
 pub(super) fn draw_problem_page(f: &mut Frame, app: &App, view: &ProblemView) {
     let area = f.area();
     let problem = &app.catalog.problems()[view.idx];
+    let footer_h = if view.message.is_empty() {
+        1
+    } else {
+        let rows = view.message.chars().count().div_ceil(usize::from(area.width.max(1)));
+        u16::try_from(rows.clamp(1, 3)).unwrap_or(3)
+    };
     let rows = Layout::vertical([
         Constraint::Length(1),
         Constraint::Min(0),
-        Constraint::Length(1),
+        Constraint::Length(footer_h),
     ])
     .split(area);
     draw_top_bar(f, rows[0], app, view, problem);
     draw_body(f, rows[1], view, problem);
-    f.render_widget(Paragraph::new(fitted_help_line(&problem_keys(app, view), rows[2].width)), rows[2]);
-}
-
-fn fitted_help_line(items: &[(&str, &str)], width: u16) -> Line<'static> {
-    let fits = (0..=items.len())
-        .rev()
-        .find(|&n| help_line(&items[..n]).width() <= usize::from(width))
-        .unwrap_or(0);
-    help_line(&items[..fits])
+    let footer = if view.message.is_empty() {
+        Paragraph::new(fitted_help_line(&problem_keys(app, view), rows[2].width))
+    } else {
+        Paragraph::new(Span::styled(view.message.clone(), Style::default().fg(t::FG))).wrap(Wrap { trim: true })
+    };
+    f.render_widget(footer, rows[2]);
 }
 
 fn draw_top_bar(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, p: &Problem) {
@@ -57,7 +60,7 @@ fn draw_top_bar(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, p: &Pr
 }
 
 fn draw_body(f: &mut Frame, area: Rect, view: &ProblemView, problem: &Problem) {
-    let lines = tests_lines(view, &problem.slug);
+    let lines = run_lines(&view.run, &problem.slug);
     let tests_h = if view.collapsed.output {
         Constraint::Length(1)
     } else if failed_run(&view.run) {
@@ -80,8 +83,15 @@ fn draw_body(f: &mut Frame, area: Rect, view: &ProblemView, problem: &Problem) {
     }
 }
 
+fn shown_outcome(run: &RunState) -> Option<&Outcome> {
+    match run {
+        RunState::Done(outcome) | RunState::Running { previous: Some(outcome), .. } => Some(outcome),
+        _ => None,
+    }
+}
+
 fn failed_run(run: &RunState) -> bool {
-    matches!(run, RunState::Done(outcome) if !matches!(outcome, Outcome::Report(Report::Pass { .. })))
+    shown_outcome(run).is_some_and(|outcome| !matches!(outcome, Outcome::Report(Report::Pass { .. })))
 }
 
 fn draw_collapsed(f: &mut Frame, area: Rect, label: &str, key: &str) {
@@ -134,39 +144,46 @@ fn examples_block(examples: &str) -> Vec<Line<'static>> {
 }
 
 fn draw_tests(f: &mut Frame, area: Rect, view: &ProblemView, lines: Vec<Line<'static>>) {
-    let path = match view.path.file_name() {
-        Some(name) => format!("~/.grind-tui/{}", name.to_string_lossy()),
-        None => view.path.display().to_string(),
+    let running = match &view.run {
+        RunState::Running { since, previous: Some(_), .. } => {
+            format!("running… {:.1}s · ", since.elapsed().as_secs_f32())
+        }
+        _ => String::new(),
     };
+    let file = view.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let hint = format!("{running}{}o hide", watched_label(&file, area.width));
     f.render_widget(
         Paragraph::new(lines)
-            .block(panel("Tests", &format!("watching {path} · o hide"), view.focused == Panel::Output))
+            .block(panel("Tests", &hint, view.focused == Panel::Output))
             .wrap(Wrap { trim: false })
             .scroll((view.scroll.output, 0)),
         area,
     );
 }
 
-fn tests_lines(view: &ProblemView, slug: &str) -> Vec<Line<'static>> {
-    let mut lines: Vec<Line<'static>> = view
-        .message
-        .lines()
-        .map(|l| Line::from(Span::styled(l.to_string(), Style::default().fg(t::FG))))
-        .collect();
-    lines.extend(run_lines(&view.run, slug));
-    lines
+/// Sized as if a run were going, so the label stays put while a save re-runs.
+fn watched_label(file: &str, width: u16) -> String {
+    let chrome = "╭ Tests  running… 00.0s ·  · o hide ╮".chars().count();
+    let room = usize::from(width).saturating_sub(chrome);
+    [format!("watching ~/.grind-tui/{file}"), format!("watching {file}"), file.to_string()]
+        .into_iter()
+        .find(|label| label.chars().count() <= room)
+        .map(|label| format!("{label} · "))
+        .unwrap_or_default()
 }
 
 fn run_lines(run: &RunState, slug: &str) -> Vec<Line<'static>> {
-    let outcome = match run {
-        RunState::Idle => return vec![],
+    if let Some(outcome) = shown_outcome(run) {
+        return outcome_lines(outcome, slug);
+    }
+    match run {
         RunState::Running { since, .. } => {
             let secs = since.elapsed().as_secs_f32();
-            return vec![tests_line(vec![muted(format!("running… {secs:.1}s"))])];
+            vec![tests_line(vec![muted(format!("running… {secs:.1}s"))])]
         }
-        RunState::Done(outcome) => outcome,
-    };
-    outcome_lines(outcome, slug)
+        RunState::NoTests => vec![Line::from(Span::styled("No tests for this problem yet.", Style::default().fg(t::FG)))],
+        _ => vec![],
+    }
 }
 
 pub(crate) fn outcome_text(outcome: &Outcome, slug: &str) -> String {
@@ -443,8 +460,86 @@ mod tests {
         let desc = rows(&buf).iter().position(|r| r.contains("Description")).unwrap();
         let (tests, _) = tests_panel_rows(&buf);
         assert!(desc < tests, "Description at row {desc}, Tests at row {tests}");
-        assert!(rows(&buf)[tests].contains("Tests"));
         assert!(text(&buf).contains("watching ~/.grind-tui/two-sum.js"));
+    }
+
+    #[test]
+    fn a_rerun_keeps_the_last_result_on_screen_at_the_same_height() {
+        let mut app = app_on("two-sum");
+        view_mut(&mut app).run = RunState::Done(fail(Verdict::TimedOut, vec![]));
+        let before = tests_panel_rows(&render(&mut app, 80, 24));
+        let suite = app.suites.get("two-sum").unwrap().to_string();
+        view_mut(&mut app).start_run(&suite);
+        let buf = render(&mut app, 80, 24);
+        assert_eq!(tests_panel_rows(&buf), before, "the panel must not jump on a save");
+        let screen = text(&buf);
+        assert!(screen.contains("✗ 11/15 passed"), "{screen}");
+        assert!(rows(&buf)[before.0].contains("running…"), "{screen}");
+    }
+
+    #[test]
+    fn a_message_shows_in_the_footer_not_in_the_tests_panel() {
+        let mut app = app_on("two-sum");
+        view_mut(&mut app).run = RunState::Done(Outcome::Report(Report::Pass { total: 15 }));
+        let before = tests_panel_rows(&render(&mut app, 80, 24));
+        view_mut(&mut app).message = "Marked solved.".into();
+        let buf = render(&mut app, 80, 24);
+        let rows = rows(&buf);
+        assert!(rows.last().unwrap().starts_with("Marked solved."), "{rows:?}");
+        assert!(!rows[before.0..=before.1].join("\n").contains("Marked solved."));
+        crate::tui::app::handle_key(&mut app, crossterm::event::KeyCode::Char('j'));
+        let after = text(&render(&mut app, 80, 24));
+        assert!(!after.contains("Marked solved.") && after.contains("r run tests"), "{after}");
+    }
+
+    #[test]
+    fn a_long_message_wraps_in_the_footer_instead_of_clipping() {
+        let mut app = app_on("two-sum");
+        let msg = "Blocked: 'zed' is not a trusted editor. Edit ~/.grind-tui/editors.json to use a known editor.";
+        view_mut(&mut app).message = msg.into();
+        let screen = text(&render(&mut app, 60, 30));
+        assert!(screen.contains("editors.json"), "{screen}");
+    }
+
+    #[test]
+    fn a_problem_without_a_suite_says_so_in_the_tests_panel() {
+        let mut app = app_on("group-anagrams");
+        app.run_tests();
+        let buf = render(&mut app, 80, 24);
+        let (top, bottom) = tests_panel_rows(&buf);
+        assert!(rows(&buf)[top..=bottom].join("\n").contains("No tests for this problem yet."));
+    }
+
+    #[test]
+    fn the_help_bar_leads_with_the_keys_that_read_the_page() {
+        let mut app = app_on("two-sum");
+        app.editors = ["e", "v", "C", "V"].iter().map(|k| crate::tui::editor::EditorDef {
+            name: format!("ed{k}"), key: k.to_string(), command: "nvim".into(), detach: false,
+        }).collect();
+        let bottom = rows(&render(&mut app, 80, 24)).pop().unwrap();
+        assert!(bottom.starts_with("r run tests • Tab focus • p desc • o tests • b back • q quit • x solved"), "{bottom:?}");
+        let full = rows(&render(&mut app, 200, 24)).pop().unwrap();
+        assert!(full.trim_end().ends_with("e ede • v edv • C edC • V edV • Y yank"), "{full:?}");
+    }
+
+    #[test]
+    fn the_watched_path_shortens_by_whole_words() {
+        let mut app = app_on("valid-parentheses");
+        let hints = [
+            "─ watching ~/.grind-tui/valid-parentheses.js · o hide ╮",
+            "─ watching valid-parentheses.js · o hide ╮",
+            "─ valid-parentheses.js · o hide ╮",
+            "─ o hide ╮",
+        ];
+        for width in 24..=140 {
+            let buf = render(&mut app, width, 30);
+            let top = rows(&buf).into_iter().rfind(|r| r.starts_with("╭ Tests ")).unwrap();
+            assert!(hints.iter().any(|h| top.ends_with(h)), "width {width}: {top:?}");
+        }
+        let at_60 = rows(&render(&mut app, 60, 30)).into_iter().rfind(|r| r.starts_with("╭ Tests ")).unwrap();
+        assert!(at_60.ends_with(hints[2]), "{at_60:?}");
+        let at_80 = rows(&render(&mut app, 80, 30)).into_iter().rfind(|r| r.starts_with("╭ Tests ")).unwrap();
+        assert!(at_80.ends_with(hints[0]), "{at_80:?}");
     }
 
     #[test]
@@ -501,7 +596,7 @@ mod tests {
     fn run_states() -> Vec<(&'static str, RunState, Vec<&'static str>)> {
         let (_tx, rx) = std::sync::mpsc::channel();
         vec![
-            ("running", RunState::Running { rx, since: std::time::Instant::now() }, vec!["Tests  running…"]),
+            ("running", RunState::Running { rx, since: std::time::Instant::now(), previous: None }, vec!["Tests  running…"]),
             ("pass", RunState::Done(Outcome::Report(Report::Pass { total: 15 })), vec!["Tests  ✓ 15/15 passed"]),
             (
                 "wrong",

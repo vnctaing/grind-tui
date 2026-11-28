@@ -6,7 +6,7 @@ use crossterm::event::KeyCode;
 use ratatui::widgets::ListState;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::time::{Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Panel { Description, Output }
@@ -40,9 +40,12 @@ pub struct Scroll { pub desc: u16, pub output: u16 }
 
 pub enum RunState {
     Idle,
-    Running { rx: mpsc::Receiver<Outcome>, since: Instant },
+    NoTests,
+    Running { rx: mpsc::Receiver<Outcome>, since: Instant, previous: Option<Outcome> },
     Done(Outcome),
 }
+
+const MESSAGE_TTL: Duration = Duration::from_secs(4);
 
 pub struct ProblemView {
     pub idx: usize,
@@ -52,6 +55,7 @@ pub struct ProblemView {
     pub collapsed: Collapsed,
     pub scroll: Scroll,
     pub message: String,
+    message_clock: Option<(String, Instant)>,
     pub run: RunState,
 }
 
@@ -69,6 +73,7 @@ impl ProblemView {
             collapsed: Collapsed::default(),
             scroll: Scroll::default(),
             message: String::new(),
+            message_clock: None,
             run: RunState::Idle,
         }
     }
@@ -95,10 +100,15 @@ impl ProblemView {
         let (tx, rx) = mpsc::channel();
         let (suite, path) = (suite.to_string(), self.path.clone());
         std::thread::spawn(move || tx.send(runner::run(&suite, &path)));
-        self.run = RunState::Running { rx, since: Instant::now() };
+        let previous = match std::mem::replace(&mut self.run, RunState::Idle) {
+            RunState::Done(outcome) => Some(outcome),
+            _ => None,
+        };
+        self.run = RunState::Running { rx, since: Instant::now(), previous };
     }
 
     pub fn poll_run(&mut self) {
+        self.expire_message();
         let RunState::Running { rx, .. } = &self.run else { return };
         let outcome = match rx.try_recv() {
             Ok(outcome) => outcome,
@@ -109,8 +119,23 @@ impl ProblemView {
         };
         self.run = RunState::Done(outcome);
         self.collapsed.output = false;
-        self.focused = Panel::Output;
         self.scroll.output = 0;
+    }
+
+    fn expire_message(&mut self) {
+        match &self.message_clock {
+            Some((text, at)) if *text == self.message => {
+                if at.elapsed() >= MESSAGE_TTL {
+                    self.clear_message();
+                }
+            }
+            _ => self.message_clock = (!self.message.is_empty()).then(|| (self.message.clone(), Instant::now())),
+        }
+    }
+
+    fn clear_message(&mut self) {
+        self.message.clear();
+        self.message_clock = None;
     }
 
     pub fn scroll_by(&mut self, delta: i16) {
@@ -242,7 +267,7 @@ impl App {
         let Page::Problem(view) = &mut self.page else { return };
         match self.suites.get(&self.catalog.problems()[view.idx].slug) {
             Some(suite) => view.start_run(suite),
-            None => view.message = "No tests for this problem yet.".into(),
+            None => view.run = RunState::NoTests,
         }
     }
 
@@ -255,6 +280,15 @@ impl App {
         }
         if let Some(suite) = self.suites.get(&self.catalog.problems()[view.idx].slug) {
             view.start_run(suite);
+        }
+    }
+
+    fn clear_search(&mut self) {
+        let keep = self.selected();
+        self.query.clear();
+        self.refilter();
+        if let Some(row) = keep.and_then(|idx| self.filtered.iter().position(|&i| i == idx)) {
+            self.list_state.select(Some(row));
         }
     }
 
@@ -273,25 +307,29 @@ pub fn list_keys(app: &App) -> Vec<(&'static str, &'static str)> {
     if app.searching {
         return vec![("Enter", "apply"), ("Esc", "close")];
     }
-    vec![
-        ("j/k", "move"),
+    let clear = (!app.query.is_empty()).then_some(("Esc", "clear"));
+    clear.into_iter().chain([
         ("Enter", "open"),
         ("/", "search"),
         ("t", app.filter.label()),
         ("x", "solved"),
         ("q", "quit"),
-    ]
+        ("j/k", "move"),
+    ]).collect()
 }
 
 pub fn problem_keys<'a>(app: &'a App, view: &ProblemView) -> Vec<(&'a str, &'a str)> {
     let mut keys = vec![
+        ("r", "run tests"),
+        ("Tab", "focus"),
+        ("p", "desc"),
+        ("o", "tests"),
         ("b", "back"),
         ("q", "quit"),
         ("x", if app.is_solved(view.idx) { "unsolve" } else { "solved" }),
-        ("r", "run tests"),
     ];
     keys.extend(app.editors.iter().map(|ed| (ed.key.as_str(), ed.name.as_str())));
-    keys.extend([("p", "desc"), ("o", "tests"), ("Tab", "focus"), ("Y", "yank")]);
+    keys.push(("Y", "yank"));
     keys
 }
 
@@ -314,6 +352,7 @@ fn handle_list_key(app: &mut App, key: KeyCode) -> Action {
     }
     match key {
         KeyCode::Char('q') => return Action::Quit,
+        KeyCode::Esc if !app.query.is_empty() => app.clear_search(),
         KeyCode::Char('/') => { app.searching = true; app.query.clear(); app.refilter(); }
         KeyCode::Char('t') => { app.filter = app.filter.next(); app.refilter(); }
         KeyCode::Char('x') => app.toggle_solved(),
@@ -334,6 +373,9 @@ fn handle_list_key(app: &mut App, key: KeyCode) -> Action {
 }
 
 fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
+    if let Page::Problem(view) = &mut app.page {
+        view.clear_message();
+    }
     if let KeyCode::Char(c) = key {
         if let Some(ed) = app.editors.iter().find(|e| e.key == c.to_string()).cloned() {
             if is_trusted(&ed) {
@@ -350,11 +392,15 @@ fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
         KeyCode::Char('b') => { app.page = Page::List; return Action::None; }
         KeyCode::Char('x') => { app.toggle_solved(); return Action::None; }
         KeyCode::Char('Y') => return Action::CopyCommand,
-        KeyCode::Char('r') => return Action::RunTests,
         _ => {}
     }
     let Page::Problem(view) = &mut app.page else { return Action::None };
     match key {
+        KeyCode::Char('r') => {
+            view.collapsed.output = false;
+            view.focused = Panel::Output;
+            return Action::RunTests;
+        }
         KeyCode::Tab => {
             view.focused = match view.focused {
                 Panel::Description => Panel::Output,
@@ -362,14 +408,12 @@ fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
             };
         }
         KeyCode::Char('p') => {
-            if view.collapsed.desc { view.collapsed.desc = false; view.focused = Panel::Description; }
-            else if view.focused == Panel::Description { view.collapsed.desc = true; view.focused = Panel::Output; }
-            else { view.focused = Panel::Description; }
+            view.collapsed.desc = !view.collapsed.desc;
+            view.focused = if view.collapsed.desc { Panel::Output } else { Panel::Description };
         }
         KeyCode::Char('o') => {
-            if view.collapsed.output { view.collapsed.output = false; view.focused = Panel::Output; }
-            else if view.focused == Panel::Output { view.collapsed.output = true; view.focused = Panel::Description; }
-            else { view.focused = Panel::Output; }
+            view.collapsed.output = !view.collapsed.output;
+            view.focused = if view.collapsed.output { Panel::Description } else { Panel::Output };
         }
         KeyCode::Char('j') | KeyCode::Down => view.scroll_by(1),
         KeyCode::Char('k') | KeyCode::Up => view.scroll_by(-1),
@@ -569,12 +613,11 @@ mod tests {
     }
 
     #[test]
-    fn r_on_a_problem_without_tests_says_so_and_stays_idle() {
+    fn r_on_a_problem_without_tests_starts_no_run() {
         let mut app = open("meeting-rooms");
         assert!(matches!(handle_key(&mut app, KeyCode::Char('r')), Action::RunTests));
         app.run_tests();
-        assert_eq!(view(&mut app).message, "No tests for this problem yet.");
-        assert!(matches!(view(&mut app).run, RunState::Idle));
+        assert!(matches!(view(&mut app).run, RunState::NoTests));
     }
 
     #[test]
@@ -589,7 +632,7 @@ mod tests {
         let mut app = open("two-sum");
         let (tx, rx) = std::sync::mpsc::channel();
         let since = Instant::now();
-        view(&mut app).run = RunState::Running { rx, since };
+        view(&mut app).run = RunState::Running { rx, since, previous: None };
         app.run_tests();
         let RunState::Running { since: still, .. } = &view(&mut app).run else { panic!("no longer running") };
         assert_eq!(*still, since);
@@ -597,11 +640,11 @@ mod tests {
     }
 
     #[test]
-    fn a_finished_run_expands_focuses_and_rewinds_the_status_panel() {
+    fn a_finished_run_expands_and_rewinds_the_tests_panel_without_moving_focus() {
         let mut app = open("two-sum");
         let (tx, rx) = std::sync::mpsc::channel();
         let v = view(&mut app);
-        v.run = RunState::Running { rx, since: Instant::now() };
+        v.run = RunState::Running { rx, since: Instant::now(), previous: None };
         v.collapsed.output = true;
         v.scroll.output = 7;
         v.poll_run();
@@ -610,7 +653,7 @@ mod tests {
         v.poll_run();
         assert!(matches!(v.run, RunState::Done(Outcome::NodeMissing)));
         assert!(!v.collapsed.output);
-        assert_eq!(v.focused, Panel::Output);
+        assert_eq!(v.focused, Panel::Description);
         assert_eq!(v.scroll.output, 0);
     }
 
@@ -618,7 +661,7 @@ mod tests {
     fn a_runner_that_dies_without_a_result_is_reported() {
         let mut app = open("two-sum");
         let (tx, rx) = std::sync::mpsc::channel::<Outcome>();
-        view(&mut app).run = RunState::Running { rx, since: Instant::now() };
+        view(&mut app).run = RunState::Running { rx, since: Instant::now(), previous: None };
         drop(tx);
         view(&mut app).poll_run();
         assert!(matches!(view(&mut app).run, RunState::Done(Outcome::Crashed { .. })));
@@ -678,6 +721,71 @@ mod tests {
     }
 
     #[test]
+    fn r_focuses_and_shows_the_tests_panel() {
+        let mut app = open("two-sum");
+        view(&mut app).collapsed.output = true;
+        assert!(matches!(handle_key(&mut app, KeyCode::Char('r')), Action::RunTests));
+        assert_eq!(view(&mut app).focused, Panel::Output);
+        assert!(!view(&mut app).collapsed.output);
+    }
+
+    #[test]
+    fn a_save_triggered_run_leaves_focus_where_it_was() {
+        let mut app = open("two-sum");
+        let path = view(&mut app).path.clone();
+        touch_later(&path, "var twoSum = () => [0, 1];");
+        app.poll_disk();
+        finish_current_run(&mut app, Outcome::NodeMissing);
+        assert_eq!(view(&mut app).focused, Panel::Description);
+    }
+
+    #[test]
+    fn p_and_o_hide_their_panel_on_the_first_press_and_show_it_on_the_second() {
+        let mut app = open("two-sum");
+        for focus in [Panel::Description, Panel::Output] {
+            view(&mut app).focused = focus;
+            press(&mut app, "p");
+            assert!(view(&mut app).collapsed.desc, "p with {focus:?} focused");
+            press(&mut app, "p");
+            assert!(!view(&mut app).collapsed.desc);
+            assert_eq!(view(&mut app).focused, Panel::Description);
+            view(&mut app).focused = focus;
+            press(&mut app, "o");
+            assert!(view(&mut app).collapsed.output, "o with {focus:?} focused");
+            press(&mut app, "o");
+            assert!(!view(&mut app).collapsed.output);
+            assert_eq!(view(&mut app).focused, Panel::Output);
+        }
+    }
+
+    #[test]
+    fn a_message_clears_after_a_few_seconds() {
+        let mut app = open("two-sum");
+        view(&mut app).message = "Copied: nvim two-sum.js".into();
+        view(&mut app).poll_run();
+        assert_eq!(view(&mut app).message, "Copied: nvim two-sum.js");
+        let Some((_, at)) = &mut view(&mut app).message_clock else { panic!("message not timed") };
+        *at -= MESSAGE_TTL;
+        view(&mut app).poll_run();
+        assert_eq!(view(&mut app).message, "");
+    }
+
+    #[test]
+    fn esc_clears_an_applied_search_and_keeps_the_highlighted_problem() {
+        let mut app = app();
+        press(&mut app, "/valid");
+        handle_key(&mut app, KeyCode::Enter);
+        press(&mut app, "j");
+        let picked = app.selected().unwrap();
+        assert!(list_keys(&app).contains(&("Esc", "clear")));
+        handle_key(&mut app, KeyCode::Esc);
+        assert_eq!(app.query, "");
+        assert_eq!(app.filtered.len(), 167);
+        assert_eq!(app.selected(), Some(picked));
+        assert!(!list_keys(&app).contains(&("Esc", "clear")));
+    }
+
+    #[test]
     fn help_bar_offers_run_tests() {
         let app = open("two-sum");
         let Page::Problem(v) = &app.page else { unreachable!() };
@@ -720,7 +828,6 @@ mod tests {
     #[test]
     fn opening_a_problem_without_a_suite_says_so() {
         let mut app = open_from_list("group anagrams");
-        assert!(matches!(view(&mut app).run, RunState::Idle));
-        assert_eq!(view(&mut app).message, "No tests for this problem yet.");
+        assert!(matches!(view(&mut app).run, RunState::NoTests));
     }
 }

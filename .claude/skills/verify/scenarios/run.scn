@@ -27,7 +27,7 @@ wait-for ✓ 17/17 ~ 15
 expect Tests  ✓ 17/17 passed
 expect r run tests
 reject (r to re-run
-expect-ansi 48;2;255;42;109m Tests
+expect-ansi 48;2;255;42;109m Description
 snap pass
 write .grind-tui/two-sum.js
 var twoSum = function(nums, target) {
@@ -36,6 +36,7 @@ var twoSum = function(nums, target) {
 };
 EOF
 key r
+expect-ansi 48;2;255;42;109m Tests
 wait-for ✗ ~ 15
 expect Tests  ✗ 0/17 passed
 expect case 1 (example)

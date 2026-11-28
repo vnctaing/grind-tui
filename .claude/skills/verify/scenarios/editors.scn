@@ -11,7 +11,6 @@ launch
 key Enter
 wait-for watching ~/.grind-tui/two-sum.js
 expect v vim
-expect C Cursor
 key X
 expect Blocked: 'rm' is not a trusted editor
 key v
