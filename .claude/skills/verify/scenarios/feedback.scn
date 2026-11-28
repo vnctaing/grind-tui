@@ -1,0 +1,61 @@
+# Runner feedback: a timeout does not count unrun cases as failed, every result shows its duration and finish time, and a long wrong answer points at its first difference with the clipped values showing it.
+size 140x40
+write .grind-tui/two-sum.js
+var twoSum = function(nums, target) {
+  while (true) {}
+};
+EOF
+write .grind-tui/product-of-array-except-self.js
+var productExceptSelf = function(nums) {
+  const out = new Array(nums.length).fill(1);
+  let left = 1;
+  for (let i = 0; i < nums.length; i++) { out[i] = left; left *= nums[i]; }
+  let right = 1;
+  for (let i = nums.length - 1; i >= 0; i--) { out[i] *= right; right *= nums[i]; }
+  if (nums.length > 100) out[300] = 7;
+  return out;
+};
+EOF
+launch
+wait-for 0/167
+key Enter
+wait-for timed out on case 1 ~ 15
+expect │✗ timed out on case 1 · 16 not run
+reject Tests  ✗
+reject 0/17 passed
+expect case 1 (example) timed out after 2s
+expect-ansi timed out on case 1 · 16 not run.*\d+(ms|\.\ds) · \d\d:\d\d:\d\d
+snap timeout
+write .grind-tui/two-sum.js
+var twoSum = function(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    if (seen.has(target - nums[i])) return [seen.get(target - nums[i]), i];
+    seen.set(nums[i], i);
+  }
+};
+EOF
+wait-for ✓ 17/17 ~ 15
+expect-ansi ✓ 17/17 passed.*  \d+ms · \d\d:\d\d:\d\d
+snap first-pass
+sleep 1.5
+key r
+wait-for ✓ 17/17 ~ 15
+expect-ansi ✓ 17/17 passed.*  \d+ms · \d\d:\d\d:\d\d
+snap second-pass
+key b
+key /
+text product of array
+key Esc
+key Enter
+wait-for product-of-array-except-self.js
+wait-for ✗ 15/16 passed ~ 15
+expect case 16
+expect first difference at [300]: expected -1, got 7
+snap long-diff
+key j j j j j
+expect-ansi …,1,1,(-1,1,1,){4}
+expect-ansi …[-01,]{30,60},7,1,1,-1
+snap long-diff-scrolled
+key q
+expect-exit 0

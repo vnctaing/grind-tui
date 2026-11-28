@@ -2,7 +2,7 @@ use super::app::{problem_keys, App, Panel, ProblemView, RunState};
 use super::markdown::render_markdown;
 use super::theme::{self, help_line, panel, t};
 use crate::catalog::{Body, Problem};
-use crate::runner::{Failure, Outcome, Report, Verdict};
+use crate::runner::{Failure, Outcome, Report, Timing, Verdict};
 use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Modifier, Style},
@@ -174,23 +174,24 @@ pub(crate) fn outcome_text(outcome: &Outcome, slug: &str) -> String {
         .iter()
         .map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect())
         .collect();
-    lines.join("\n")
+    format!("Tests  {}", lines.join("\n"))
 }
 
 fn outcome_lines(outcome: &Outcome, slug: &str) -> Vec<Line<'static>> {
     let install = "Install Node 20+ (nodejs.org) to run tests.";
     match outcome {
-        Outcome::Report(Report::Pass { total }) => vec![tests_line(vec![Span::styled(
-            format!("✓ {total}/{total} passed"),
-            Style::default().fg(t::MINT).add_modifier(Modifier::BOLD),
-        )])],
-        Outcome::Report(Report::Fail { passed, total, failure }) => {
-            let mut lines = vec![tests_line(vec![failed(format!("✗ {passed}/{total} passed"))])];
+        Outcome::Report(Report::Pass { total, timing }) => vec![tests_line(vec![
+            Span::styled(format!("✓ {total}/{total} passed"), Style::default().fg(t::MINT).add_modifier(Modifier::BOLD)),
+            timing_span(timing),
+        ])],
+        Outcome::Report(Report::Fail { passed, total, stopped_at, failure, timing }) => {
+            let count = fail_count(*passed, *total, *stopped_at);
+            let mut lines = vec![tests_line(vec![failed(count), timing_span(timing)])];
             lines.extend(failure_lines(failure));
             lines
         }
-        Outcome::Report(Report::LoadError { message }) => {
-            let mut lines = vec![tests_line(vec![failed(format!("could not load {slug}.js"))])];
+        Outcome::Report(Report::LoadError { message, timing }) => {
+            let mut lines = vec![tests_line(vec![failed(format!("could not load {slug}.js")), timing_span(timing)])];
             lines.extend(indented(message, t::FG));
             lines
         }
@@ -211,6 +212,25 @@ fn outcome_lines(outcome: &Outcome, slug: &str) -> Vec<Line<'static>> {
     }
 }
 
+fn fail_count(passed: u32, total: u32, stopped_at: Option<u32>) -> String {
+    let Some(case) = stopped_at else { return format!("✗ {passed}/{total} passed") };
+    let failed = case.saturating_sub(passed + 1);
+    let not_run = total.saturating_sub(case);
+    let counts = [(passed, "passed"), (failed, "failed"), (not_run, "not run")];
+    let mut parts = vec![format!("✗ timed out on case {case}")];
+    parts.extend(counts.iter().filter(|(n, _)| *n > 0).map(|(n, what)| format!("{n} {what}")));
+    parts.join(" · ")
+}
+
+fn timing_span(timing: &Timing) -> Span<'static> {
+    let took = if timing.took.as_millis() < 1000 {
+        format!("{}ms", timing.took.as_millis())
+    } else {
+        format!("{:.1}s", timing.took.as_secs_f64())
+    };
+    muted(format!("  {took} · {}", timing.finished_at))
+}
+
 fn failure_lines(failure: &Failure) -> Vec<Line<'static>> {
     let label = if failure.example { format!("case {} (example)", failure.case) } else { format!("case {}", failure.case) };
     let mut lines = match &failure.verdict {
@@ -229,6 +249,9 @@ fn failure_lines(failure: &Failure) -> Vec<Line<'static>> {
             lines
         }
     };
+    if let Verdict::Wrong { difference: Some(difference), .. } = &failure.verdict {
+        lines.push(Line::from(Span::styled(format!("  {difference}"), Style::default().fg(t::YELLOW))));
+    }
     let width = failure.input.iter().map(|(name, _)| name.chars().count()).chain([8]).max().unwrap_or(8);
     let row = |name: &str, sep: &str, value: &str, color| {
         Line::from(vec![
@@ -238,7 +261,7 @@ fn failure_lines(failure: &Failure) -> Vec<Line<'static>> {
     };
     lines.extend(failure.input.iter().map(|(name, value)| row(name, "=", value, t::FG)));
     lines.push(row("expected", " ", &failure.expected, t::MINT));
-    if let Verdict::Wrong { got } = &failure.verdict {
+    if let Verdict::Wrong { got, .. } = &failure.verdict {
         lines.push(row("got", " ", got, t::MAGENTA));
     }
     if !failure.logs.is_empty() {
@@ -250,9 +273,7 @@ fn failure_lines(failure: &Failure) -> Vec<Line<'static>> {
 }
 
 fn tests_line(rest: Vec<Span<'static>>) -> Line<'static> {
-    let mut spans = vec![Span::styled("Tests  ", Style::default().fg(t::CYAN).add_modifier(Modifier::BOLD))];
-    spans.extend(rest);
-    Line::from(spans)
+    Line::from(rest)
 }
 
 fn failed(text: String) -> Span<'static> {
@@ -280,7 +301,9 @@ mod tests {
     use super::*;
     use crate::catalog::Catalog;
     use crate::state::AppState;
+    use crate::runner::ClockTime;
     use crate::tui::app::{Collapsed, ListFilter, Page};
+    use std::time::Duration;
     use ratatui::{backend::TestBackend, buffer::Buffer, style::Color, Terminal};
 
     fn app_on(slug: &str) -> App {
@@ -454,7 +477,7 @@ mod tests {
             let (top, bottom) = tests_panel_rows(&render(app, 140, 40));
             bottom - top + 1
         };
-        view_mut(&mut app).run = RunState::Done(Outcome::Report(Report::Pass { total: 15 }));
+        view_mut(&mut app).run = RunState::Done(pass(15));
         assert_eq!(height(&mut app), 3, "one result line between borders");
         view_mut(&mut app).run = RunState::Done(fail(Verdict::TimedOut, vec![]));
         assert!(height(&mut app) >= 20, "a failure takes about 60% of the 38 body rows");
@@ -483,10 +506,19 @@ mod tests {
         }
     }
 
+    const TIMING: Timing = Timing { took: Duration::from_millis(42), finished_at: ClockTime { hour: 14, minute: 3, second: 12 } };
+
+    fn pass(total: u32) -> Outcome {
+        Outcome::Report(Report::Pass { total, timing: TIMING })
+    }
+
     fn fail(verdict: Verdict, logs: Vec<String>) -> Outcome {
+        let stopped_at = (verdict == Verdict::TimedOut).then_some(12);
         Outcome::Report(Report::Fail {
             passed: 11,
             total: 15,
+            stopped_at,
+            timing: TIMING,
             failure: Failure {
                 case: 12,
                 example: false,
@@ -501,12 +533,18 @@ mod tests {
     fn run_states() -> Vec<(&'static str, RunState, Vec<&'static str>)> {
         let (_tx, rx) = std::sync::mpsc::channel();
         vec![
-            ("running", RunState::Running { rx, since: std::time::Instant::now() }, vec!["Tests  running…"]),
-            ("pass", RunState::Done(Outcome::Report(Report::Pass { total: 15 })), vec!["Tests  ✓ 15/15 passed"]),
+            ("running", RunState::Running { rx, since: std::time::Instant::now() }, vec!["│running…"]),
+            ("pass", RunState::Done(pass(15)), vec!["│✓ 15/15 passed  42ms · 14:03:12"]),
             (
                 "wrong",
-                RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into() }, vec!["seen 3".into(), "seen 3".into()])),
-                vec!["Tests  ✗ 11/15 passed", "case 12", "nums     = [3,3]", "target   = 6", "expected   [0,1]", "got        [0,0]", "console.log (2 lines)", "  seen 3"],
+                RunState::Done(fail(
+                    Verdict::Wrong { got: "[0,0]".into(), difference: Some("first difference at [1]: expected 1, got 0".into()) },
+                    vec!["seen 3".into(), "seen 3".into()],
+                )),
+                vec![
+                    "│✗ 11/15 passed  42ms · 14:03:12", "case 12", "  first difference at [1]: expected 1, got 0", "nums     = [3,3]",
+                    "target   = 6", "expected   [0,1]", "got        [0,0]", "console.log (2 lines)", "  seen 3",
+                ],
             ),
             (
                 "threw",
@@ -516,11 +554,18 @@ mod tests {
                 )),
                 vec!["case 12 threw TypeError: Cannot read properties of null", "at twoSum (two-sum.js:7:18)", "expected   [0,1]"],
             ),
-            ("timeout", RunState::Done(fail(Verdict::TimedOut, vec![])), vec!["case 12 timed out after 2s"]),
+            (
+                "timeout",
+                RunState::Done(fail(Verdict::TimedOut, vec![])),
+                vec!["│✗ timed out on case 12 · 11 passed · 3 not run  42ms", "case 12 timed out after 2s"],
+            ),
             (
                 "load",
-                RunState::Done(Outcome::Report(Report::LoadError { message: "SyntaxError: Unexpected token '}' (two-sum.js:9)".into() })),
-                vec!["Tests  could not load two-sum.js", "SyntaxError: Unexpected token '}' (two-sum.js:9)"],
+                RunState::Done(Outcome::Report(Report::LoadError {
+                    message: "SyntaxError: Unexpected token '}' (two-sum.js:9)".into(),
+                    timing: TIMING,
+                })),
+                vec!["│could not load two-sum.js  42ms · 14:03:12", "SyntaxError: Unexpected token '}' (two-sum.js:9)"],
             ),
             ("node-missing", RunState::Done(Outcome::NodeMissing), vec!["Node.js not found on PATH.", "Install Node 20+"]),
             ("node-old", RunState::Done(Outcome::NodeTooOld("v18.19.0".into())), vec!["Node.js v18.19.0 is too old.", "Install Node 20+"]),
@@ -550,6 +595,7 @@ mod tests {
             let text = outcome_text(&outcome, "two-sum");
             assert!(text.starts_with("Tests  "), "{name}: {text}");
             for needle in needles {
+                let needle = needle.trim_start_matches('│');
                 assert!(text.contains(needle), "{name}: {needle:?} missing\n{text}");
             }
         }
@@ -564,16 +610,47 @@ mod tests {
                 .position(|w| w.iter().collect::<String>() == needle).unwrap();
             buf[(x as u16, y as u16)].fg
         };
-        view_mut(&mut app).run = RunState::Done(Outcome::Report(Report::Pass { total: 15 }));
+        view_mut(&mut app).run = RunState::Done(pass(15));
         assert_eq!(colour_of(&render(&mut app, 140, 40), "✓ 15/15"), t::MINT);
-        view_mut(&mut app).run = RunState::Done(fail(Verdict::TimedOut, vec![]));
+        assert_eq!(colour_of(&render(&mut app, 140, 40), "42ms · 14:03:12"), t::MUTED);
+        view_mut(&mut app).run = RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into(), difference: None }, vec![]));
         assert_eq!(colour_of(&render(&mut app, 140, 40), "✗ 11/15"), t::MAGENTA);
+    }
+
+    #[test]
+    fn a_timeout_count_never_counts_unrun_cases_as_failed() {
+        for (passed, total, case, header) in [
+            (0, 17, 1, "✗ timed out on case 1 · 16 not run"),
+            (3, 10, 6, "✗ timed out on case 6 · 3 passed · 2 failed · 4 not run"),
+            (16, 17, 17, "✗ timed out on case 17 · 16 passed"),
+        ] {
+            assert_eq!(fail_count(passed, total, Some(case)), header);
+        }
+        assert_eq!(fail_count(11, 15, None), "✗ 11/15 passed");
+    }
+
+    #[test]
+    fn duration_reads_in_ms_under_a_second_and_seconds_above() {
+        for (millis, text) in [(42, "  42ms · 14:03:12"), (999, "  999ms · 14:03:12"), (1250, "  1.2s · 14:03:12"), (9600, "  9.6s · 14:03:12")] {
+            let timing = Timing { took: Duration::from_millis(millis), ..TIMING };
+            assert_eq!(timing_span(&timing).content, text);
+        }
+    }
+
+    #[test]
+    fn two_identical_results_differ_by_their_finish_time() {
+        let later = Timing { finished_at: ClockTime { hour: 14, minute: 3, second: 40 }, ..TIMING };
+        let first = outcome_text(&pass(15), "two-sum");
+        let second = outcome_text(&Outcome::Report(Report::Pass { total: 15, timing: later }), "two-sum");
+        assert_eq!(first, "Tests  ✓ 15/15 passed  42ms · 14:03:12");
+        assert_eq!(second, "Tests  ✓ 15/15 passed  42ms · 14:03:40");
     }
 
     #[test]
     fn idle_shows_no_run_block() {
         let mut app = app_on("two-sum");
-        assert!(!text(&render(&mut app, 140, 40)).contains("Tests  "));
+        let screen = text(&render(&mut app, 140, 40));
+        assert!(!screen.contains("passed") && !screen.contains("running"), "{screen}");
     }
 
     #[test]
@@ -592,7 +669,7 @@ mod tests {
     #[test]
     fn a_failure_is_readable_at_80_columns() {
         let mut app = app_on("two-sum");
-        view_mut(&mut app).run = RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into() }, vec![]));
+        view_mut(&mut app).run = RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into(), difference: None }, vec![]));
         let screen = text(&render(&mut app, 80, 24));
         for needle in ["✗ 11/15 passed", "expected   [0,1]", "got        [0,0]"] {
             assert!(screen.contains(needle), "{needle:?} missing\n{screen}");

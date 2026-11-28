@@ -27,12 +27,71 @@ impl Suites {
     }
 }
 
-#[derive(Debug, PartialEq, Deserialize)]
-#[serde(tag = "status", rename_all = "snake_case")]
+#[derive(Debug, PartialEq)]
 pub enum Report {
+    Pass { total: u32, timing: Timing },
+    Fail { passed: u32, total: u32, stopped_at: Option<u32>, failure: Failure, timing: Timing },
+    LoadError { message: String, timing: Timing },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Timing {
+    pub took: Duration,
+    pub finished_at: ClockTime,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClockTime {
+    pub hour: u8,
+    pub minute: u8,
+    pub second: u8,
+}
+
+impl ClockTime {
+    fn now() -> ClockTime {
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs()) as libc::time_t;
+        let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+        unsafe { libc::localtime_r(&secs, &mut tm) };
+        let field = |v: libc::c_int| u8::try_from(v).unwrap_or(0);
+        ClockTime { hour: field(tm.tm_hour), minute: field(tm.tm_min), second: field(tm.tm_sec) }
+    }
+}
+
+impl std::fmt::Display for ClockTime {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:02}:{:02}:{:02}", self.hour, self.minute, self.second)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+enum WireReport {
     Pass { total: u32 },
-    Fail { passed: u32, total: u32, failure: Failure },
+    Fail {
+        passed: u32,
+        total: u32,
+        #[serde(rename = "stoppedAt")]
+        stopped_at: Option<u32>,
+        failure: Failure,
+    },
     LoadError { message: String },
+}
+
+impl WireReport {
+    fn timed(self, timing: Timing) -> Result<Report, String> {
+        Ok(match self {
+            WireReport::Pass { total } => Report::Pass { total, timing },
+            WireReport::Fail { passed, total, stopped_at, failure } => {
+                if failure.verdict == Verdict::TimedOut && stopped_at != Some(failure.case) {
+                    return Err("a timed-out case must be where the run stopped".into());
+                }
+                Report::Fail { passed, total, stopped_at, failure, timing }
+            }
+            WireReport::LoadError { message } => Report::LoadError { message, timing },
+        })
+    }
 }
 
 #[derive(Debug, PartialEq, Deserialize)]
@@ -48,7 +107,7 @@ pub struct Failure {
 
 #[derive(Debug, PartialEq)]
 pub enum Verdict {
-    Wrong { got: String },
+    Wrong { got: String, difference: Option<String> },
     Threw { error: String },
     TimedOut,
 }
@@ -61,6 +120,7 @@ struct WireFailure {
     input: Vec<(String, String)>,
     expected: String,
     got: Option<String>,
+    difference: Option<String>,
     error: Option<String>,
     timed_out: bool,
     logs: Vec<String>,
@@ -73,7 +133,7 @@ impl TryFrom<WireFailure> for Failure {
         let verdict = match (w.timed_out, w.error, w.got) {
             (true, None, None) => Verdict::TimedOut,
             (false, Some(error), None) => Verdict::Threw { error },
-            (false, None, Some(got)) => Verdict::Wrong { got },
+            (false, None, Some(got)) => Verdict::Wrong { got, difference: w.difference },
             _ => return Err("a failure is exactly one of got, error, or timedOut".into()),
         };
         Ok(Failure { case: w.case, example: w.example, input: w.input, expected: w.expected, verdict, logs: w.logs })
@@ -149,6 +209,7 @@ fn execute(node: &Node, suite: &str, file: &Path, wall_clock: Duration) -> Outco
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    let start = Instant::now();
     let mut child = match cmd.spawn() {
         Ok(child) => child,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Outcome::NodeMissing,
@@ -161,7 +222,6 @@ fn execute(node: &Node, suite: &str, file: &Path, wall_clock: Duration) -> Outco
     let stdout = drain(child.stdout.take().expect("stdout is piped"));
     let stderr = drain(child.stderr.take().expect("stderr is piped"));
 
-    let start = Instant::now();
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
@@ -179,7 +239,7 @@ fn execute(node: &Node, suite: &str, file: &Path, wall_clock: Duration) -> Outco
     if status.is_none() {
         return Outcome::Killed { after: wall_clock };
     }
-    parse_output(&stdout, &stderr)
+    parse_output(&stdout, &stderr, Timing { took: start.elapsed(), finished_at: ClockTime::now() })
 }
 
 fn drain(mut pipe: impl Read + Send + 'static) -> std::thread::JoinHandle<String> {
@@ -190,9 +250,10 @@ fn drain(mut pipe: impl Read + Send + 'static) -> std::thread::JoinHandle<String
     })
 }
 
-fn parse_output(stdout: &str, stderr: &str) -> Outcome {
+fn parse_output(stdout: &str, stderr: &str, timing: Timing) -> Outcome {
     let line = stdout.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("");
-    match serde_json::from_str::<Report>(line) {
+    let report = serde_json::from_str::<WireReport>(line).map_err(|e| e.to_string()).and_then(|w| w.timed(timing));
+    match report {
         Ok(report) => Outcome::Report(report),
         Err(e) => {
             let tail = tail(stderr, 12);
@@ -213,14 +274,19 @@ mod tests {
     use super::*;
     use crate::catalog::Catalog;
 
+    const TIMING: Timing = Timing { took: Duration::from_millis(42), finished_at: ClockTime { hour: 14, minute: 3, second: 12 } };
+
     fn parse(line: &str) -> Outcome {
-        parse_output(&format!("{line}\n"), "")
+        parse_output(&format!("{line}\n"), "", TIMING)
     }
 
     fn failure(verdict: Verdict, logs: &[&str]) -> Outcome {
+        let stopped_at = (verdict == Verdict::TimedOut).then_some(12);
         Outcome::Report(Report::Fail {
             passed: 11,
             total: 15,
+            stopped_at,
+            timing: TIMING,
             failure: Failure {
                 case: 12,
                 example: false,
@@ -232,17 +298,18 @@ mod tests {
         })
     }
 
-    const FAIL_HEAD: &str = r#"{"status":"fail","passed":11,"total":15,"failure":{"case":12,"example":false,"input":[["nums","[3,3]"],["target","6"]],"expected":"[0,1]","#;
+    const FAIL_HEAD: &str = r#"{"status":"fail","passed":11,"total":15,"stoppedAt":null,"failure":{"case":12,"example":false,"input":[["nums","[3,3]"],["target","6"]],"expected":"[0,1]","#;
 
     #[test]
     fn pass_report_parses() {
-        assert_eq!(parse(r#"{"status":"pass","total":15}"#), Outcome::Report(Report::Pass { total: 15 }));
+        assert_eq!(parse(r#"{"status":"pass","total":15}"#), Outcome::Report(Report::Pass { total: 15, timing: TIMING }));
     }
 
     #[test]
     fn wrong_answer_parses_into_got() {
-        let line = format!(r#"{FAIL_HEAD}"got":"[0,0]","error":null,"timedOut":false,"logs":["a","b"]}}}}"#);
-        assert_eq!(parse(&line), failure(Verdict::Wrong { got: "[0,0]".into() }, &["a", "b"]));
+        let line = format!(r#"{FAIL_HEAD}"got":"[0,0]","difference":"first difference at [1]: expected 1, got 0","error":null,"timedOut":false,"logs":["a","b"]}}}}"#);
+        let difference = Some("first difference at [1]: expected 1, got 0".into());
+        assert_eq!(parse(&line), failure(Verdict::Wrong { got: "[0,0]".into(), difference }, &["a", "b"]));
     }
 
     #[test]
@@ -256,9 +323,12 @@ mod tests {
     }
 
     #[test]
-    fn a_timeout_parses() {
-        let line = format!(r#"{FAIL_HEAD}"got":null,"error":null,"timedOut":true,"logs":[]}}}}"#);
+    fn a_timeout_parses_with_where_the_run_stopped() {
+        let head = FAIL_HEAD.replace(r#""stoppedAt":null"#, r#""stoppedAt":12"#);
+        let line = format!(r#"{head}"got":null,"error":null,"timedOut":true,"logs":[]}}}}"#);
         assert_eq!(parse(&line), failure(Verdict::TimedOut, &[]));
+        let unstopped = format!(r#"{FAIL_HEAD}"got":null,"error":null,"timedOut":true,"logs":[]}}}}"#);
+        assert!(matches!(parse(&unstopped), Outcome::Crashed { .. }), "{:?}", parse(&unstopped));
     }
 
     #[test]
@@ -268,7 +338,7 @@ mod tests {
             "twoSum is not defined. Keep the starter's function name.",
         ] {
             let line = serde_json::json!({ "status": "load_error", "message": message }).to_string();
-            assert_eq!(parse(&line), Outcome::Report(Report::LoadError { message: message.into() }));
+            assert_eq!(parse(&line), Outcome::Report(Report::LoadError { message: message.into(), timing: TIMING }));
         }
     }
 
@@ -283,9 +353,9 @@ mod tests {
     #[test]
     fn no_report_is_a_crash_carrying_the_stderr_tail() {
         let stderr = "<--- Last few GCs --->\nFATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n";
-        let Outcome::Crashed { stderr_tail } = parse_output("", stderr) else { panic!() };
+        let Outcome::Crashed { stderr_tail } = parse_output("", stderr, TIMING) else { panic!() };
         assert!(stderr_tail.ends_with("JavaScript heap out of memory"), "{stderr_tail}");
-        let Outcome::Crashed { stderr_tail } = parse_output("not json\n", "") else { panic!() };
+        let Outcome::Crashed { stderr_tail } = parse_output("not json\n", "", TIMING) else { panic!() };
         assert!(stderr_tail.starts_with("the harness printed no report"), "{stderr_tail}");
         assert!(matches!(parse(r#"{"status":"maybe"}"#), Outcome::Crashed { .. }));
     }
@@ -293,7 +363,7 @@ mod tests {
     #[test]
     fn the_report_is_the_last_stdout_line() {
         let out = "stray\n{\"status\":\"pass\",\"total\":3}\n\n";
-        assert_eq!(parse_output(out, ""), Outcome::Report(Report::Pass { total: 3 }));
+        assert_eq!(parse_output(out, "", TIMING), Outcome::Report(Report::Pass { total: 3, timing: TIMING }));
     }
 
     #[test]
@@ -359,28 +429,100 @@ mod tests {
     }
 
     fn solve_within(source: &str, wall_clock: Duration) -> Option<Outcome> {
+        run_suite(SUITE, source, wall_clock)
+    }
+
+    fn run_suite(suite: &str, source: &str, wall_clock: Duration) -> Option<Outcome> {
         let node = node()?;
         let dir = crate::state::config_dir();
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("two-sum.js");
         std::fs::write(&file, source).unwrap();
-        Some(execute(&node, SUITE, &file, wall_clock))
+        Some(execute(&node, suite, &file, wall_clock))
+    }
+
+    fn suite_of(check: &str, cases: serde_json::Value) -> String {
+        serde_json::json!({ "slug": "two-sum", "kind": "function", "entry": "f", "inputs": ["n"], "params": null,
+            "output": "json", "check": check, "cases": cases }).to_string()
+    }
+
+    fn first_failure(suite: &str, source: &str) -> Option<((u32, u32, Option<u32>), Failure)> {
+        let outcome = run_suite(suite, source, WALL_CLOCK)?;
+        let Outcome::Report(Report::Fail { passed, total, stopped_at, failure, .. }) = outcome else { panic!("{outcome:?}") };
+        Some(((passed, total, stopped_at), failure))
+    }
+
+    fn wrong(failure: &Failure) -> (&str, Option<&str>) {
+        match &failure.verdict {
+            Verdict::Wrong { got, difference } => (got, difference.as_deref()),
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]
-    fn a_correct_solution_passes() {
+    fn a_correct_solution_passes_and_reports_how_long_it_took() {
         let Some(outcome) = solve(CORRECT) else { return };
-        assert_eq!(outcome, Outcome::Report(Report::Pass { total: 2 }));
+        let Outcome::Report(Report::Pass { total: 2, timing }) = outcome else { panic!("{outcome:?}") };
+        assert!(timing.took > Duration::ZERO && timing.took < WALL_CLOCK, "{timing:?}");
+        assert!(timing.finished_at.hour < 24 && timing.finished_at.minute < 60, "{timing:?}");
+    }
+
+    #[test]
+    fn a_long_wrong_answer_names_its_first_difference_and_clips_around_it() {
+        let out: Vec<u32> = (0..100).collect();
+        let suite = suite_of("exact", serde_json::json!([{ "in": [100], "out": out }]));
+        let source = "var f = (n) => Array.from({ length: n }, (_, i) => (i === 60 ? -1 : i));";
+        let Some((_, failure)) = first_failure(&suite, source) else { return };
+        let (got, difference) = wrong(&failure);
+        assert_eq!(difference, Some("first difference at [60]: expected 60, got -1"));
+        assert!(got.contains(",59,-1,61,"), "{got}");
+        assert!(failure.expected.contains(",59,60,61,"), "{}", failure.expected);
+        assert!(got.starts_with('…') && got.chars().count() <= 160, "{got}");
+    }
+
+    #[test]
+    fn the_first_difference_reaches_into_nested_arrays_and_strings() {
+        let cases = [
+            (serde_json::json!([[1, 2], [3, 4]]), "var f = () => [[1, 2], [3, 5]];", "first difference at [1][1]: expected 4, got 5"),
+            (serde_json::json!("abcdef"), "var f = () => 'abcxef';", r#"first difference at [3]: expected "d", got "x""#),
+            (serde_json::json!([1, 2, 3]), "var f = () => [1, 2];", "first difference at [2]: expected 3, got nothing"),
+        ];
+        for (out, source, sentence) in cases {
+            let suite = suite_of("exact", serde_json::json!([{ "in": [0], "out": out }]));
+            let Some((_, failure)) = first_failure(&suite, source) else { return };
+            assert_eq!(wrong(&failure).1, Some(sentence), "{source}");
+        }
+    }
+
+    #[test]
+    fn unordered_and_float_checks_describe_the_difference_in_their_own_terms() {
+        let Some(Outcome::Report(Report::Fail { failure, .. })) = solve("var twoSum = () => [2, 0];") else { return };
+        assert_eq!(wrong(&failure).1, Some("missing 1 · unexpected 2 (order ignored)"));
+        let suite = suite_of("float", serde_json::json!([{ "in": [0], "out": [0.5, 0.25] }]));
+        let Some((_, failure)) = first_failure(&suite, "var f = () => [0.5, 0.3];") else { return };
+        assert_eq!(wrong(&failure).1, Some("first difference at [1]: expected 0.25, got 0.3 (beyond 1e-5)"));
+        let suite = suite_of("exact", serde_json::json!([{ "in": [0], "out": 4 }]));
+        let Some((_, failure)) = first_failure(&suite, "var f = () => 5;") else { return };
+        assert_eq!(wrong(&failure).1, None, "short scalars need no pointer");
+    }
+
+    #[test]
+    fn a_timeout_stops_the_run_and_leaves_later_cases_not_run() {
+        let cases = serde_json::json!([{ "in": [1], "out": 1 }, { "in": [2], "out": 2 }, { "in": [3], "out": 3 }, { "in": [4], "out": 4 }]);
+        let suite = suite_of("exact", cases);
+        let Some((counts, failure)) = first_failure(&suite, "var f = (n) => { while (n === 3) {} return n === 2 ? 0 : n; };") else { return };
+        assert_eq!(counts, (1, 4, Some(3)), "passed, total, stopped at");
+        assert_eq!(failure.case, 2, "the first failure is still the wrong answer before the timeout");
     }
 
     #[test]
     fn a_wrong_answer_reports_the_first_failing_case() {
         let Some(outcome) = solve("var twoSum = function(nums) { console.log('n', nums.length); return [0, 0]; };") else { return };
-        let Outcome::Report(Report::Fail { passed: 0, total: 2, failure }) = outcome else { panic!("{outcome:?}") };
+        let Outcome::Report(Report::Fail { passed: 0, total: 2, failure, .. }) = outcome else { panic!("{outcome:?}") };
         assert_eq!(failure.case, 1);
         assert_eq!(failure.input, vec![("nums".into(), "[2,7,11,15]".into()), ("target".into(), "9".into())]);
         assert_eq!(failure.expected, "[0,1]");
-        assert_eq!(failure.verdict, Verdict::Wrong { got: "[0,0]".into() });
+        assert_eq!(failure.verdict, Verdict::Wrong { got: "[0,0]".into(), difference: Some("missing 1 · unexpected 0 (order ignored)".into()) });
         assert_eq!(failure.logs, vec!["n 4".to_string()]);
     }
 
@@ -403,14 +545,14 @@ mod tests {
     #[test]
     fn a_syntax_error_is_a_load_error() {
         let Some(outcome) = solve("var twoSum = function() {\n  }}\n") else { return };
-        let Outcome::Report(Report::LoadError { message }) = outcome else { panic!("{outcome:?}") };
+        let Outcome::Report(Report::LoadError { message, .. }) = outcome else { panic!("{outcome:?}") };
         assert!(message.starts_with("SyntaxError"), "{message}");
     }
 
     #[test]
     fn a_renamed_entry_is_a_load_error_naming_it() {
         let Some(outcome) = solve("var two_sum = () => [0, 1];") else { return };
-        let Outcome::Report(Report::LoadError { message }) = outcome else { panic!("{outcome:?}") };
+        let Outcome::Report(Report::LoadError { message, .. }) = outcome else { panic!("{outcome:?}") };
         assert!(message.contains("twoSum"), "{message}");
     }
 
@@ -427,7 +569,7 @@ mod tests {
     fn the_solution_cannot_write_files_or_reach_require() {
         let source = format!("{CORRECT}var leaked = typeof require + typeof process;\nvar twoSumReal = twoSum;\ntwoSum = function(n, t) {{ if (leaked !== 'undefinedundefined') throw new Error(leaked); return twoSumReal(n, t); }};\n");
         let Some(outcome) = solve(&source) else { return };
-        assert_eq!(outcome, Outcome::Report(Report::Pass { total: 2 }));
+        assert!(matches!(outcome, Outcome::Report(Report::Pass { total: 2, .. })), "{outcome:?}");
     }
 
     #[test]

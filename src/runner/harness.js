@@ -45,7 +45,14 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     }
     return JSON.stringify(v);
   };
-  const clip = (s) => (s.length > valueChars ? s.slice(0, valueChars - 1) + '…' : s);
+  const clip = (s, max = valueChars) => (s.length > max ? s.slice(0, max - 1) + '…' : s);
+  const LEAD = 40;
+  const clipAround = (s, at) => {
+    if (s.length <= valueChars || at === null || at < valueChars - LEAD) return clip(s);
+    const start = Math.min(at - LEAD, s.length - (valueChars - 1));
+    const end = start + valueChars - 2;
+    return '…' + s.slice(start, end) + (end < s.length ? '…' : '');
+  };
 
   const plain = (v, depth = 0) => {
     if (depth > 1000) reject('Return value is nested too deeply (is it cyclic?)');
@@ -91,6 +98,86 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     return equal(a, b);
   };
   const isPalindrome = (s) => s === s.split('').reverse().join('');
+
+  const offsets = (arr) => {
+    let at = 1;
+    return arr.map((x) => { const o = at; at += render(x).length + 1; return o; });
+  };
+  const shown = (v) => clip(render(v), 40);
+  const NOTHING = 'nothing';
+
+  const firstDifference = (exp, got, same) => {
+    if (Array.isArray(exp) && Array.isArray(got)) {
+      const eo = offsets(exp), go = offsets(got);
+      for (let i = 0; i < Math.max(exp.length, got.length); i++) {
+        const here = { path: '[' + i + ']', expAt: i < exp.length ? eo[i] : null, gotAt: i < got.length ? go[i] : null };
+        if (i >= exp.length || i >= got.length) {
+          return { ...here, expected: i < exp.length ? shown(exp[i]) : NOTHING, got: i < got.length ? shown(got[i]) : NOTHING };
+        }
+        if (same(exp[i], got[i])) continue;
+        const inner = firstDifference(exp[i], got[i], same);
+        if (!inner) return { ...here, expected: shown(exp[i]), got: shown(got[i]) };
+        const shift = (base, at) => (at === null ? base : base + at);
+        return { ...inner, path: here.path + inner.path, expAt: shift(eo[i], inner.expAt), gotAt: shift(go[i], inner.gotAt) };
+      }
+      return null;
+    }
+    if (typeof exp === 'string' && typeof got === 'string') {
+      let i = 0;
+      while (i < exp.length && i < got.length && exp[i] === got[i]) i++;
+      if (i === exp.length && i === got.length) return null;
+      const at = (s) => (i < s.length ? JSON.stringify(s.slice(0, i)).length - 1 : null);
+      const ch = (s) => (i < s.length ? JSON.stringify(s[i]) : NOTHING);
+      return { path: '[' + i + ']', expected: ch(exp), got: ch(got), expAt: at(exp), gotAt: at(got) };
+    }
+    return null;
+  };
+
+  const charDifference = (exp, got) => {
+    const re = render(exp), rg = render(got);
+    let i = 0;
+    while (i < re.length && i < rg.length && re[i] === rg[i]) i++;
+    return { text: 'first difference at character ' + i + ' of the JSON', expAt: i, gotAt: i };
+  };
+
+  const unorderedDifference = (exp, got, key) => {
+    if (!Array.isArray(exp) || !Array.isArray(got)) return null;
+    const leftover = (from, against) => {
+      const counts = new Map();
+      for (const x of against) counts.set(key(x), (counts.get(key(x)) || 0) + 1);
+      return from.findIndex((x) => {
+        const n = counts.get(key(x)) || 0;
+        if (n === 0) return true;
+        counts.set(key(x), n - 1);
+        return false;
+      });
+    };
+    const missing = leftover(exp, got), extra = leftover(got, exp);
+    const parts = [];
+    if (missing >= 0) parts.push('missing ' + shown(exp[missing]));
+    if (extra >= 0) parts.push('unexpected ' + shown(got[extra]));
+    return {
+      text: parts.join(' · ') + ' (order ignored)',
+      expAt: missing >= 0 ? offsets(exp)[missing] : null,
+      gotAt: extra >= 0 ? offsets(got)[extra] : null,
+    };
+  };
+
+  const sentence = (d, label) =>
+    d && { text: 'first difference at ' + label(d.path) + ': expected ' + d.expected + ', got ' + d.got, expAt: d.expAt, gotAt: d.gotAt };
+
+  const describeDifference = (check, exp, got, raw, ops) => {
+    const label = ops ? (path) => path.replace(/^\[(\d+)\]/, (m, k) => m + ' (' + ops[k] + ')') : (path) => path;
+    if (check === 'unordered') return unorderedDifference(exp, got, render);
+    if (check === 'unordered-deep') return unorderedDifference(exp, got, (x) => render(sortDeep(x)));
+    if (check === 'palindrome-substring') return null;
+    const same = ops ? (a, b) => CHECKS[check](a, b, raw) : check === 'float' ? close : equal;
+    const found = sentence(firstDifference(exp, got, same), label);
+    if (found && check === 'float') found.text += ' (beyond 1e-5)';
+    if (found) return found;
+    const nested = (v) => v !== null && typeof v === 'object';
+    return nested(exp) || nested(got) ? charDifference(exp, got) : null;
+  };
 
   const CHECKS = {
     exact: (got, exp) => equal(got, exp),
@@ -308,13 +395,19 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
       outcome = KINDS[suite.kind](c, entries);
     } catch (e) {
       const error = e instanceof Rejection ? e.message : formatError(e);
-      return { pass: false, failure: { ...base, got: null, error } };
+      return { pass: false, failure: { ...base, got: null, difference: null, error } };
     }
     const check = CHECKS[suite.check || 'exact'];
     const pass = outcome.perOp
       ? outcome.got.length === outcome.expected.length && outcome.got.every((v, k) => check(v, outcome.expected[k], raw))
       : check(outcome.got, outcome.expected, raw);
-    return { pass, failure: pass ? null : { ...base, expected: clip(render(outcome.expected)), got: clip(render(outcome.got)), error: null } };
+    if (pass) return { pass, failure: null };
+    const checkName = suite.check || 'exact';
+    const ops = outcome.perOp ? c.in[0] : null;
+    const diff = describeDifference(checkName, outcome.expected, outcome.got, raw, ops);
+    const expected = clipAround(render(outcome.expected), diff && diff.expAt);
+    const got = clipAround(render(outcome.got), diff && diff.gotAt);
+    return { pass, failure: { ...base, expected, got, difference: diff && diff.text, error: null } };
   }
 
   return { run, describeCase, SPEC };
@@ -451,6 +544,7 @@ function main() {
   const total = SUITE.cases.length;
   let passed = 0;
   let failure = null;
+  let stoppedAt = null;
   for (let i = 0; i < total; i++) {
     logs = [];
     let result;
@@ -459,7 +553,8 @@ function main() {
     } catch (e) {
       if (!(e && e.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT')) throw e;
       const base = vm.runInContext('__grind.describeCase(' + i + ')', ctx);
-      failure = failure || { ...base, input: Array.from(base.input, (p) => [p[0], p[1]]), got: null, error: null, timedOut: true, logs };
+      failure = failure || { ...base, input: Array.from(base.input, (p) => [p[0], p[1]]), got: null, difference: null, error: null, timedOut: true, logs };
+      stoppedAt = i + 1;
       break;
     }
     if (result.pass) {
@@ -472,13 +567,14 @@ function main() {
         input: Array.from(f.input, (p) => [p[0], p[1]]),
         expected: f.expected,
         got: f.got,
+        difference: f.difference,
         error: f.error,
         timedOut: false,
         logs,
       };
     }
   }
-  report(failure ? { status: 'fail', passed, total, failure } : { status: 'pass', total });
+  report(failure ? { status: 'fail', passed, total, stoppedAt, failure } : { status: 'pass', total });
 }
 
 main();

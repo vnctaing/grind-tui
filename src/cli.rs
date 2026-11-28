@@ -59,7 +59,7 @@ pub fn exit_code(result: &Result<Outcome, Usage>) -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runner::{Failure, Verdict};
+    use crate::runner::{ClockTime, Failure, Timing, Verdict};
     use crate::state::config_dir;
     use std::time::Duration;
 
@@ -128,13 +128,14 @@ mod tests {
             example: true,
             input: vec![],
             expected: "[0,1]".into(),
-            verdict: Verdict::Wrong { got: "[0,0]".into() },
+            verdict: Verdict::Wrong { got: "[0,0]".into(), difference: None },
             logs: vec![],
         };
+        let timing = Timing { took: Duration::from_millis(5), finished_at: ClockTime { hour: 0, minute: 0, second: 0 } };
         let cases: Vec<(Result<Outcome, Usage>, ExitCode)> = vec![
-            (Ok(Outcome::Report(Report::Pass { total: 3 })), ExitCode::SUCCESS),
-            (Ok(Outcome::Report(Report::Fail { passed: 0, total: 3, failure })), ExitCode::from(1)),
-            (Ok(Outcome::Report(Report::LoadError { message: "SyntaxError".into() })), ExitCode::from(1)),
+            (Ok(Outcome::Report(Report::Pass { total: 3, timing })), ExitCode::SUCCESS),
+            (Ok(Outcome::Report(Report::Fail { passed: 0, total: 3, stopped_at: None, failure, timing })), ExitCode::from(1)),
+            (Ok(Outcome::Report(Report::LoadError { message: "SyntaxError".into(), timing })), ExitCode::from(1)),
             (Ok(Outcome::Killed { after: Duration::from_secs(10) }), ExitCode::from(1)),
             (Ok(Outcome::NodeMissing), ExitCode::from(1)),
             (Ok(Outcome::NodeTooOld("v18.0.0".into())), ExitCode::from(1)),
