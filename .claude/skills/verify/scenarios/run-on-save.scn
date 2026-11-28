@@ -1,0 +1,33 @@
+size 140x40
+launch
+wait-for 0/167
+key Enter
+wait-for two-sum.js
+reject Tests
+snap opened
+write .grind-tui/two-sum.js
+var twoSum = function(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    if (seen.has(target - nums[i])) return [seen.get(target - nums[i]), i];
+    seen.set(nums[i], i);
+  }
+};
+EOF
+wait-for passed ~ 15
+expect Tests  ✓ 17/17 passed
+expect Auto-synced from disk.
+expect const seen = new Map()
+snap saved-correct
+write .grind-tui/two-sum.js
+var twoSum = function(nums, target) {
+  return [0, 0];
+};
+EOF
+wait-for ✗ ~ 15
+expect Tests  ✗ 0/17 passed
+expect got        [0,0]
+expect return [0, 0];
+snap saved-wrong
+key q
+expect-exit 0
