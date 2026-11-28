@@ -1,0 +1,33 @@
+# Inside tmux, v opens vim in a new pane beside grind; grind keeps watching and re-runs when that pane saves.
+size 140x40
+write .grind-tui/editors.json
+[
+  {"name": "vim", "key": "v", "command": "vim", "detach": false}
+]
+EOF
+env TMUX
+launch two-sum
+wait-for ✗ 0/17 ~ 15
+expect watching ~/.grind-tui/two-sum.js
+panes 1
+key v
+wait-for Opened vim in a new tmux pane.
+panes 2
+pane 1
+wait-for var twoSum = function
+snap vim-in-new-pane
+text :%d
+key Enter
+key i
+text var twoSum = function(nums, target) { const seen = new Map(); for (let i = 0; i < nums.length; i++) { if (seen.has(target - nums[i])) return [seen.get(target - nums[i]), i]; seen.set(nums[i], i); } };
+key Escape
+text :w
+key Enter
+pane 0
+wait-for ✓ 17/17 ~ 15
+expect Opened vim in a new tmux pane.
+panes 2
+snap grind-reran-on-save
+expect-file .grind-tui/two-sum.js ~ const seen = new Map()
+key q
+expect-exit 0

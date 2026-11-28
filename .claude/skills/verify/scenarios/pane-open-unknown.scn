@@ -1,0 +1,4 @@
+# grind with an unknown slug exits 2 without starting the TUI (tmux keeps no output from a dead pane, so the message is checked by cargo test).
+size 140x40
+launch not-a-problem
+expect-exit 2

@@ -13,7 +13,10 @@ use tui::{App, ListFilter};
 
 #[derive(Parser)]
 #[command(name = "grind", version, about = "grind-tui: Grind 75 and NeetCode 150 in your terminal, offline")]
+#[command(args_conflicts_with_subcommands = true)]
 struct Cli {
+    #[arg(value_name = "PROBLEM", help = "Open this problem's page (a slug such as two-sum)")]
+    problem: Option<String>,
     #[arg(long, value_enum, default_value_t = ListArg::All, help = "List to show on launch")]
     list: ListArg,
     #[arg(long, value_enum, help = "Only show problems of this difficulty")]
@@ -63,15 +66,31 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     if let Some(Command::Test { problem }) = cli.command {
         return Ok(test(&problem, &dir));
     }
+    let catalog = Catalog::embedded();
+    let open = match cli.problem.as_deref().map(|slug| cli::find_problem(&catalog, slug)).transpose() {
+        Ok(open) => open,
+        Err(usage) => {
+            eprintln!("{usage}");
+            return Ok(ExitCode::from(2));
+        }
+    };
     let progress = AppState::load(&dir)?;
 
     let mut app = App::new(
-        Catalog::embedded(),
+        catalog,
         progress,
         tui::load_editors(),
         cli.list.into(),
         cli.difficulty.map(Difficulty::from),
     );
+    if let Some(idx) = open {
+        let Some(row) = app.filtered.iter().position(|&i| i == idx) else {
+            eprintln!("grind: {} is not in the list chosen by --list and --difficulty.", cli.problem.unwrap_or_default());
+            return Ok(ExitCode::from(2));
+        };
+        app.list_state.select(Some(row));
+        app.open_selected();
+    }
     tui::run(&mut app)?;
 
     if let Some(idx) = app.selected() {

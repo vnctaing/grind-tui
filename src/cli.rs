@@ -36,14 +36,16 @@ pub fn resolve<'a>(arg: &str, config_dir: &Path, catalog: &Catalog, suites: &'a 
     } else {
         (arg.to_string(), config_dir.join(format!("{arg}.js")))
     };
-    if !catalog.problems().iter().any(|p| p.slug == slug) {
-        return Err(Usage::UnknownProblem(slug));
-    }
+    find_problem(catalog, &slug)?;
     let suite = suites.get(&slug).ok_or_else(|| Usage::NoSuite(slug.clone()))?;
     if !file.is_file() {
         return Err(Usage::MissingFile(file));
     }
     Ok(Request { slug, file, suite })
+}
+
+pub fn find_problem(catalog: &Catalog, slug: &str) -> Result<usize, Usage> {
+    catalog.problems().iter().position(|p| p.slug == slug).ok_or_else(|| Usage::UnknownProblem(slug.into()))
 }
 
 pub fn exit_code(result: &Result<Outcome, Usage>) -> ExitCode {
@@ -99,6 +101,14 @@ mod tests {
     fn unknown_slugs_and_unknown_stems_are_unknown_problems() {
         assert_eq!(run("not-a-problem"), Err(Usage::UnknownProblem("not-a-problem".into())));
         assert_eq!(run("/tmp/scratch.js"), Err(Usage::UnknownProblem("scratch".into())));
+    }
+
+    #[test]
+    fn a_slug_names_its_catalog_problem_and_an_unknown_slug_is_a_usage_error() {
+        let catalog = Catalog::embedded();
+        let idx = find_problem(&catalog, "two-sum").unwrap();
+        assert_eq!(catalog.problems()[idx].title, "Two Sum");
+        assert_eq!(find_problem(&catalog, "nope"), Err(Usage::UnknownProblem("nope".into())));
     }
 
     #[test]
