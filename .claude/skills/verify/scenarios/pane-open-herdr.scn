@@ -1,0 +1,17 @@
+# Inside herdr (stub herdr on PATH), e asks herdr for a focused pane to the right and runs nvim on the solution in it.
+size 140x40
+env HERDR_ENV=1
+env HERDR_PANE_ID=w1:p1
+launch two-sum
+wait-for ✗ 0/17 ~ 15
+key e
+wait-for Opened nvim in a new herdr pane.
+panes 1
+expect ✗ 0/17
+snap herdr-pane-opened
+expect-file launched.txt ~ herdr pane split --current --direction right --focus --cwd /
+expect-file launched.txt ~ /.grind-tui
+expect-file launched.txt ~ herdr pane run w1:p2 'nvim' '/
+expect-file launched.txt ~ /.grind-tui/two-sum.js'
+key q
+expect-exit 0

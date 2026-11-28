@@ -15,7 +15,7 @@ use crossterm::{
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use editor::EditorDef;
+use editor::{open_in_pane, EditorDef, Host};
 use list_view::draw_list_page;
 use problem_view::draw_problem_page;
 use ratatui::{backend::CrosstermBackend, style::Style, Frame, Terminal};
@@ -119,12 +119,22 @@ fn launch_editor(
     if ed.detach {
         std::process::Command::new(&ed.command).arg(&view.path).spawn().ok();
         view.message = format!("Opened in {}.", ed.name);
-    } else {
-        suspend_tui(terminal)?;
-        std::process::Command::new(&ed.command).arg(&view.path).status().ok();
-        resume_tui(terminal)?;
-        view.message = format!("Back from {}.", ed.name);
+        return Ok(());
     }
+    let mut note = String::new();
+    if let Some(host) = Host::detect(|key| std::env::var(key).ok()) {
+        match open_in_pane(host, &ed.command, &view.path) {
+            Ok(()) => {
+                view.message = format!("Opened {} in a new {} pane.", ed.name, host.name());
+                return Ok(());
+            }
+            Err(why) => note = format!(" ({why}, so it opened here.)"),
+        }
+    }
+    suspend_tui(terminal)?;
+    std::process::Command::new(&ed.command).arg(&view.path).status().ok();
+    resume_tui(terminal)?;
+    view.message = format!("Back from {}.{note}", ed.name);
     Ok(())
 }
 
