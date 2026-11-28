@@ -53,12 +53,12 @@ Scenario steps, one per line (`#` lines are comments):
 | `wait-for TEXT [~ SECONDS]` | Poll until TEXT is on screen (default 5 s); fails if it never shows. |
 | `snap NAME` | Capture and render `NN-NAME.png`. |
 | `expect TEXT` / `reject TEXT` | TEXT is / is not in the last capture's plain text. |
-| `expect-ansi REGEX` | Python regex over the last raw ANSI capture, e.g. `38;2;185;103;255m` (purple keyword) or `48;2;255;42;109m Code` (Code is the focused panel). |
+| `expect-ansi REGEX` | Python regex over the last raw ANSI capture, e.g. `38;2;185;103;255m` (purple keyword) or `48;2;255;42;109m Tests` (Tests is the focused panel). |
 | `expect-file REL [~ TEXT]` | `$HOME/REL` exists and contains TEXT. |
 | `reject-file REL [~ TEXT]` | `$HOME/REL` is absent, or lacks TEXT. |
 | `expect-exit CODE` | The app exited with CODE (pane is dead). |
 
-Stable handles to assert on are the Code panel hint (`read-only · c hide`, `live from Cursor · c hide`), its gutter rows (`1 │ /**`), the status messages from `src/tui/mod.rs` and `src/tui/app.rs` (`Synced.`, `Reloaded from vim.`, `Opened in Cursor, auto-syncing on save.`, `Auto-synced from Cursor.`, `Copied: nvim …`), the counters (`167 problems`, `0/167`), and the editor bar path (`two-sum.js`). Pick strings that only the new state can produce: `return [0, 1]` appears in the Two Sum description, so it proves nothing about the Code panel.
+Stable handles to assert on are the Tests panel title (`watching ~/.grind-tui/two-sum.js`), the run results (`Tests  ✓ 17/17 passed`, `Tests  ✗ 0/17 passed`), the messages from `src/tui/mod.rs` and `src/tui/app.rs` (`Back from vim.`, `Opened in Cursor.`, `Copied: nvim …`, `No tests for this problem yet.`), and the counters (`167 problems`, `0/167`). Pick strings that only the new state can produce: `passed` matches both a pass and a failure, so wait for `✓ 17/17` to prove a pass.
 
 ## Evidence
 
@@ -97,7 +97,7 @@ It only touches `grind-verify-*` sockets and `grind-verify-home-*` dirs, which o
 - Whole-pane `capture-pane -e` writes each line's colours relative to the previous line and drops trailing background; `freeze` then draws white borders and grey margins. Those are capture artifacts, not app bugs. `drive.py` captures per row for this reason.
 - `freeze file.ansi` (file as argument) hangs when non-interactive. Always feed stdin.
 - `freeze`'s font has no `↻` glyph, so the detached-editor bar shows a box in PNGs. The `.txt` has the real character.
-- At 80x24 the help bar drops trailing keys (`c hide code`, `Tab`, `y`, `Y`) and status messages wrap. Assert on the start of a message and on panel content rather than help-bar labels.
+- At 80x24 the help bar drops trailing keys (`p desc`, `o tests`, `Tab`, `Y`) and messages wrap. Assert on the start of a message and on panel content rather than help-bar labels.
 - Problem page focus is the panel whose title is a magenta pill (`48;2;255;42;109m <Title>`). `p` and `o` move focus as a side effect, so assert focus right after the key that sets it.
 - `r` runs `node` under its own `sandbox-exec` inside the verify sandbox. Nested `sandbox-exec` works on macOS. A timeout case takes about 2 s, so wait with `wait-for … ~ 15`, not `expect`.
 - Pressing `C` or `V` without the stubs would open a real GUI editor on the host. Always go through `drive.py`.

@@ -1,5 +1,4 @@
 use super::app::{problem_keys, App, Panel, ProblemView, RunState};
-use super::highlight::{highlight_code, with_gutter};
 use super::markdown::render_markdown;
 use super::theme::{self, help_line, panel, t};
 use crate::catalog::{Body, Problem};
@@ -22,7 +21,7 @@ pub(super) fn draw_problem_page(f: &mut Frame, app: &App, view: &ProblemView) {
     ])
     .split(area);
     draw_top_bar(f, rows[0], app, view, problem);
-    draw_body(f, rows[1], app, view, problem);
+    draw_body(f, rows[1], view, problem);
     f.render_widget(Paragraph::new(fitted_help_line(&problem_keys(app, view), rows[2].width)), rows[2]);
 }
 
@@ -57,45 +56,32 @@ fn draw_top_bar(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, p: &Pr
     f.render_widget(Paragraph::new(Line::from(spans)), area);
 }
 
-fn draw_body(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, problem: &Problem) {
-    let right = if view.collapsed.desc {
-        let rows = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).split(area);
+fn draw_body(f: &mut Frame, area: Rect, view: &ProblemView, problem: &Problem) {
+    let lines = tests_lines(view, &problem.slug);
+    let tests_h = if view.collapsed.output {
+        Constraint::Length(1)
+    } else if failed_run(&view.run) {
+        Constraint::Percentage(60)
+    } else {
+        Constraint::Length(u16::try_from(lines.len() + 2).unwrap_or(u16::MAX).min(area.height / 2))
+    };
+    let desc_h = if view.collapsed.desc { Constraint::Length(1) } else { Constraint::Min(0) };
+    let rows = Layout::vertical([desc_h, tests_h]).split(area);
+
+    if view.collapsed.desc {
         draw_collapsed(f, rows[0], "Description", "p");
-        rows[1]
     } else {
-        let cols = Layout::horizontal([
-            Constraint::Percentage(40),
-            Constraint::Length(1),
-            Constraint::Min(0),
-        ])
-        .split(area);
-        draw_description(f, cols[0], view, problem);
-        cols[2]
-    };
-    draw_right(f, right, app, view, problem);
-}
-
-fn draw_right(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, problem: &Problem) {
-    let code_h = if view.collapsed.code { Constraint::Length(1) } else { Constraint::Min(0) };
-    let reading_result = view.focused == Panel::Output && matches!(view.run, RunState::Done(_));
-    let status_h = match (view.collapsed.output, reading_result) {
-        (true, _) => Constraint::Length(1),
-        (false, true) => Constraint::Percentage(60),
-        (false, false) => Constraint::Percentage(35),
-    };
-    let rows = Layout::vertical([Constraint::Length(2), code_h, status_h]).split(area);
-
-    draw_editor_bar(f, rows[0], app, view);
-    if view.collapsed.code {
-        draw_collapsed(f, rows[1], "Code", "c");
-    } else {
-        draw_code(f, rows[1], view);
+        draw_description(f, rows[0], view, problem);
     }
     if view.collapsed.output {
-        draw_collapsed(f, rows[2], "Status", "o");
+        draw_collapsed(f, rows[1], "Tests", "o");
     } else {
-        draw_status(f, rows[2], app, view, problem);
+        draw_tests(f, rows[1], view, lines);
     }
+}
+
+fn failed_run(run: &RunState) -> bool {
+    matches!(run, RunState::Done(outcome) if !matches!(outcome, Outcome::Report(Report::Pass { .. })))
 }
 
 fn draw_collapsed(f: &mut Frame, area: Rect, label: &str, key: &str) {
@@ -147,72 +133,28 @@ fn examples_block(examples: &str) -> Vec<Line<'static>> {
     lines
 }
 
-fn draw_editor_bar(f: &mut Frame, area: Rect, app: &App, view: &ProblemView) {
-    let command = app.editors.first().map_or("vim", |e| e.command.as_str());
+fn draw_tests(f: &mut Frame, area: Rect, view: &ProblemView, lines: Vec<Line<'static>>) {
     let path = match view.path.file_name() {
         Some(name) => format!("~/.grind-tui/{}", name.to_string_lossy()),
         None => view.path.display().to_string(),
     };
-    let (first, second) = match &view.detached {
-        Some(name) => (
-            Line::from(Span::styled(
-                format!("↻ {name} auto-syncs on save"),
-                Style::default().fg(t::MINT),
-            )),
-            Line::from(Span::styled(path, Style::default().fg(t::MUTED))),
-        ),
-        None => {
-            let keys: Vec<(&str, &str)> = app
-                .editors
-                .iter()
-                .map(|ed| (ed.key.as_str(), ed.name.as_str()))
-                .collect();
-            let mut spans = vec![Span::styled("open in  ", Style::default().fg(t::MUTED))];
-            spans.extend(help_line(&keys).spans);
-            (
-                Line::from(spans),
-                Line::from(Span::styled(
-                    format!("{command} {path}"),
-                    Style::default().fg(t::MUTED),
-                )),
-            )
-        }
-    };
-    f.render_widget(Paragraph::new(vec![first, second]), area);
-}
-
-fn draw_code(f: &mut Frame, area: Rect, view: &ProblemView) {
-    let hint = match &view.detached {
-        Some(name) => format!("live from {name} · c hide"),
-        None => "read-only · c hide".to_string(),
-    };
-    f.render_widget(
-        Paragraph::new(with_gutter(highlight_code(&view.code)))
-            .block(panel("Code", &hint, view.focused == Panel::Code))
-            .scroll((view.scroll.code, 0)),
-        area,
-    );
-}
-
-fn draw_status(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, problem: &Problem) {
-    let mut lines = vec![Line::from(status_pill(app.is_solved(view.idx)))];
-    lines.extend(
-        view.message
-            .lines()
-            .map(|l| Line::from(Span::styled(l.to_string(), Style::default().fg(t::FG)))),
-    );
-    lines.extend(run_lines(&view.run, &problem.slug));
-    if !matches!(problem.body, Body::Premium) {
-        lines.push(Line::default());
-        lines.extend(examples_block(&problem.examples));
-    }
     f.render_widget(
         Paragraph::new(lines)
-            .block(panel("Status", "o hide", view.focused == Panel::Output))
+            .block(panel("Tests", &format!("watching {path} · o hide"), view.focused == Panel::Output))
             .wrap(Wrap { trim: false })
             .scroll((view.scroll.output, 0)),
         area,
     );
+}
+
+fn tests_lines(view: &ProblemView, slug: &str) -> Vec<Line<'static>> {
+    let mut lines: Vec<Line<'static>> = view
+        .message
+        .lines()
+        .map(|l| Line::from(Span::styled(l.to_string(), Style::default().fg(t::FG))))
+        .collect();
+    lines.extend(run_lines(&view.run, slug));
+    lines
 }
 
 fn run_lines(run: &RunState, slug: &str) -> Vec<Line<'static>> {
@@ -238,10 +180,10 @@ pub(crate) fn outcome_text(outcome: &Outcome, slug: &str) -> String {
 fn outcome_lines(outcome: &Outcome, slug: &str) -> Vec<Line<'static>> {
     let install = "Install Node 20+ (nodejs.org) to run tests.";
     match outcome {
-        Outcome::Report(Report::Pass { total }) => vec![tests_line(vec![
-            Span::styled(format!("✓ {total}/{total} passed"), Style::default().fg(t::MINT).add_modifier(Modifier::BOLD)),
-            muted("   (r to re-run, x to mark solved)".to_string()),
-        ])],
+        Outcome::Report(Report::Pass { total }) => vec![tests_line(vec![Span::styled(
+            format!("✓ {total}/{total} passed"),
+            Style::default().fg(t::MINT).add_modifier(Modifier::BOLD),
+        )])],
         Outcome::Report(Report::Fail { passed, total, failure }) => {
             let mut lines = vec![tests_line(vec![failed(format!("✗ {passed}/{total} passed"))])];
             lines.extend(failure_lines(failure));
@@ -344,9 +286,8 @@ mod tests {
     fn app_on(slug: &str) -> App {
         let mut app = App::new(Catalog::embedded(), AppState::default(), vec![], ListFilter::All, None);
         let idx = app.catalog.problems().iter().position(|p| p.slug == slug).unwrap();
-        let code = app.catalog.problems()[idx].starter().to_string();
         let path = std::env::temp_dir().join("grind-tui-problem-view-test").join(format!("{slug}.js"));
-        app.page = Page::Problem(ProblemView::new(idx, path, code));
+        app.page = Page::Problem(ProblemView::new(idx, path));
         app
     }
 
@@ -389,7 +330,6 @@ mod tests {
     #[test]
     fn free_description_renders_markdown_without_raw_markup() {
         let mut app = app_on("two-sum");
-        view_mut(&mut app).collapsed.code = true;
         let screen = text(&render(&mut app, 140, 60));
         assert!(screen.contains("Example 1:"));
         for raw in ["&lt;", "&#39;", "**", "`"] {
@@ -422,10 +362,10 @@ mod tests {
     #[test]
     fn only_the_focused_panel_border_is_magenta() {
         let mut app = app_on("two-sum");
-        for focus in [Panel::Code, Panel::Description, Panel::Output] {
+        for focus in [Panel::Description, Panel::Output] {
             view_mut(&mut app).focused = focus;
             let buf = render(&mut app, 140, 40);
-            for (panel, title) in [(Panel::Description, "Description"), (Panel::Code, "Code"), (Panel::Output, "Status")] {
+            for (panel, title) in [(Panel::Description, "Description"), (Panel::Output, "Tests")] {
                 let expected = if panel == focus { t::MAGENTA } else { t::BORDER };
                 assert_eq!(border_fg(&buf, title), expected, "{title} with {focus:?} focused");
             }
@@ -455,16 +395,12 @@ mod tests {
         for cell in buf.content() {
             assert_ne!(cell.bg, Color::Reset, "terminal default bg shows through");
         }
-        let (_, y0, x1, y1) = description_rect(&buf);
-        for y in y0..=y1 {
-            let gap = &buf[(x1 + 1, y)];
-            assert_eq!((gap.fg, gap.bg), (t::FG, t::BG), "gap cell at row {y}");
-        }
     }
 
     #[test]
     fn unfocused_description_border_is_border_colored_on_every_edge() {
         let mut app = app_on("invert-binary-tree");
+        view_mut(&mut app).focused = Panel::Output;
         let buf = render(&mut app, 140, 40);
         let (x0, y0, x1, y1) = description_rect(&buf);
         let edges = (y0 + 1..y1)
@@ -476,28 +412,52 @@ mod tests {
     }
 
     #[test]
-    fn code_panel_is_read_only_with_numbered_highlighted_lines() {
+    fn the_problem_page_shows_no_code_preview() {
         let mut app = app_on("two-sum");
-        let buf = render(&mut app, 140, 40);
-        let screen = text(&buf);
-        assert!(screen.contains("read-only · c hide"), "{screen}");
-        let (y, row) = rows(&buf).into_iter().enumerate().find(|(_, r)| r.contains("var twoSum")).unwrap();
-        assert!(row.contains("│ var twoSum = function"), "{row:?}");
-        let x = row.chars().collect::<Vec<_>>().windows(3).position(|w| w == ['v', 'a', 'r']).unwrap();
-        assert_eq!(buf[(x as u16, y as u16)].fg, t::PURPLE, "var is a keyword");
-        assert!(!screen.contains("Enter edit") && !screen.contains("Syntax"));
-
-        view_mut(&mut app).detached = Some("Cursor".into());
-        assert!(text(&render(&mut app, 140, 40)).contains("live from Cursor · c hide"));
+        let screen = text(&render(&mut app, 140, 40));
+        assert!(!screen.contains("var twoSum"), "{screen}");
+        assert!(!screen.contains("╭ Code"), "{screen}");
     }
 
     #[test]
-    fn j_scrolls_the_focused_code_panel_past_its_first_line() {
+    fn j_scrolls_the_focused_description_by_one_line() {
         let mut app = app_on("two-sum");
-        let first = |app: &mut App| rows(&render(app, 140, 40)).iter().any(|r| r.contains("1 │ /**"));
-        assert!(first(&mut app));
+        let before = rows(&render(&mut app, 140, 40));
         crate::tui::app::handle_key(&mut app, crossterm::event::KeyCode::Char('j'));
-        assert!(!first(&mut app));
+        let after = rows(&render(&mut app, 140, 40));
+        assert_ne!(after[2], before[2]);
+        assert_eq!(after[2], before[3]);
+    }
+
+    fn tests_panel_rows(buf: &Buffer) -> (usize, usize) {
+        let rows = rows(buf);
+        let top = rows.iter().position(|r| r.contains("watching ~/.grind-tui/")).expect("no Tests panel");
+        let bottom = rows.iter().rposition(|r| r.starts_with("╰")).unwrap();
+        (top, bottom)
+    }
+
+    #[test]
+    fn tests_sit_below_the_description_and_name_the_watched_file() {
+        let mut app = app_on("two-sum");
+        let buf = render(&mut app, 80, 24);
+        let desc = rows(&buf).iter().position(|r| r.contains("Description")).unwrap();
+        let (tests, _) = tests_panel_rows(&buf);
+        assert!(desc < tests, "Description at row {desc}, Tests at row {tests}");
+        assert!(rows(&buf)[tests].contains("Tests"));
+        assert!(text(&buf).contains("watching ~/.grind-tui/two-sum.js"));
+    }
+
+    #[test]
+    fn the_tests_panel_is_compact_on_pass_and_tall_on_failure() {
+        let mut app = app_on("two-sum");
+        let height = |app: &mut App| {
+            let (top, bottom) = tests_panel_rows(&render(app, 140, 40));
+            bottom - top + 1
+        };
+        view_mut(&mut app).run = RunState::Done(Outcome::Report(Report::Pass { total: 15 }));
+        assert_eq!(height(&mut app), 3, "one result line between borders");
+        view_mut(&mut app).run = RunState::Done(fail(Verdict::TimedOut, vec![]));
+        assert!(height(&mut app) >= 20, "a failure takes about 60% of the 38 body rows");
     }
 
     #[test]
@@ -542,7 +502,7 @@ mod tests {
         let (_tx, rx) = std::sync::mpsc::channel();
         vec![
             ("running", RunState::Running { rx, since: std::time::Instant::now() }, vec!["Tests  running…"]),
-            ("pass", RunState::Done(Outcome::Report(Report::Pass { total: 15 })), vec!["Tests  ✓ 15/15 passed", "x to mark solved"]),
+            ("pass", RunState::Done(Outcome::Report(Report::Pass { total: 15 })), vec!["Tests  ✓ 15/15 passed"]),
             (
                 "wrong",
                 RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into() }, vec!["seen 3".into(), "seen 3".into()])),
@@ -570,23 +530,21 @@ mod tests {
     }
 
     #[test]
-    fn every_run_state_renders_its_result_in_the_status_panel() {
+    fn every_run_state_renders_its_result_in_the_tests_panel() {
         for (name, state, needles) in run_states() {
             let mut app = app_on("two-sum");
-            view_mut(&mut app).collapsed.code = true;
             view_mut(&mut app).run = state;
-            let screen = text(&render(&mut app, 140, 60));
+            let buf = render(&mut app, 140, 60);
+            let (top, _) = tests_panel_rows(&buf);
+            let panel = rows(&buf)[top..].join("\n");
             for needle in needles {
-                assert!(screen.contains(needle), "{name}: {needle:?} missing\n{screen}");
+                assert!(panel.contains(needle), "{name}: {needle:?} missing\n{panel}");
             }
-            let tests_row = screen.lines().position(|l| l.contains("Tests  ")).unwrap();
-            let examples_row = screen.lines().position(|l| l.contains("Examples")).unwrap();
-            assert!(tests_row < examples_row, "{name}: the run block sits above Examples");
         }
     }
 
     #[test]
-    fn the_plain_text_of_a_finished_run_carries_what_the_status_panel_shows() {
+    fn the_plain_text_of_a_finished_run_carries_what_the_tests_panel_shows() {
         for (name, state, needles) in run_states() {
             let RunState::Done(outcome) = state else { continue };
             let text = outcome_text(&outcome, "two-sum");
@@ -632,11 +590,9 @@ mod tests {
     }
 
     #[test]
-    fn a_failure_is_readable_at_80_columns_once_status_has_focus() {
+    fn a_failure_is_readable_at_80_columns() {
         let mut app = app_on("two-sum");
-        view_mut(&mut app).collapsed.code = true;
         view_mut(&mut app).run = RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into() }, vec![]));
-        view_mut(&mut app).focused = Panel::Output;
         let screen = text(&render(&mut app, 80, 24));
         for needle in ["✗ 11/15 passed", "expected   [0,1]", "got        [0,0]"] {
             assert!(screen.contains(needle), "{needle:?} missing\n{screen}");
@@ -649,12 +605,8 @@ mod tests {
         sizes.extend([(80, 24), (140, 40)]);
         for slug in ["two-sum", "meeting-rooms"] {
             let mut app = app_on(slug);
-            for mask in 0..8u8 {
-                view_mut(&mut app).collapsed = Collapsed {
-                    desc: mask & 1 != 0,
-                    code: mask & 2 != 0,
-                    output: mask & 4 != 0,
-                };
+            for mask in 0..4u8 {
+                view_mut(&mut app).collapsed = Collapsed { desc: mask & 1 != 0, output: mask & 2 != 0 };
                 for &(w, h) in &sizes {
                     render(&mut app, w, h);
                 }

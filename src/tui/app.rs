@@ -9,7 +9,7 @@ use std::sync::mpsc;
 use std::time::{Instant, SystemTime};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Panel { Description, Code, Output }
+pub enum Panel { Description, Output }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ListFilter { All, Only(ListId) }
@@ -33,10 +33,10 @@ impl ListFilter {
 }
 
 #[derive(Debug, Default, Clone, Copy)]
-pub struct Collapsed { pub desc: bool, pub code: bool, pub output: bool }
+pub struct Collapsed { pub desc: bool, pub output: bool }
 
 #[derive(Debug, Default, Clone, Copy)]
-pub struct Scroll { pub desc: u16, pub code: u16, pub output: u16 }
+pub struct Scroll { pub desc: u16, pub output: u16 }
 
 pub enum RunState {
     Idle,
@@ -46,52 +46,37 @@ pub enum RunState {
 
 pub struct ProblemView {
     pub idx: usize,
-    pub code: String,
     pub path: PathBuf,
     pub mtime: Option<SystemTime>,
     pub focused: Panel,
     pub collapsed: Collapsed,
     pub scroll: Scroll,
-    /// Name of the editor spawned in the background, if any.
-    pub detached: Option<String>,
     pub message: String,
     pub run: RunState,
 }
 
 impl ProblemView {
     fn open(idx: usize, problem: &Problem) -> ProblemView {
-        let (path, code) = load_code(problem);
-        ProblemView::new(idx, path, code)
+        ProblemView::new(idx, seed_solution(problem))
     }
 
-    pub fn new(idx: usize, path: PathBuf, code: String) -> ProblemView {
+    pub fn new(idx: usize, path: PathBuf) -> ProblemView {
         ProblemView {
             idx,
-            code,
             mtime: modified(&path),
             path,
-            focused: Panel::Code,
+            focused: Panel::Description,
             collapsed: Collapsed::default(),
             scroll: Scroll::default(),
-            detached: None,
             message: String::new(),
             run: RunState::Idle,
         }
     }
 
-    pub fn reload(&mut self) -> std::io::Result<()> {
+    fn saved_since_last_run(&mut self) -> bool {
+        let stale = self.is_stale();
         self.mtime = modified(&self.path);
-        self.code = std::fs::read_to_string(&self.path)?;
-        self.scroll.code = 0;
-        Ok(())
-    }
-
-    pub fn poll_disk(&mut self) -> bool {
-        let reloaded = self.is_stale() && self.reload().is_ok();
-        if reloaded {
-            self.message = format!("Auto-synced from {}.", self.detached.as_deref().unwrap_or("disk"));
-        }
-        reloaded
+        stale
     }
 
     pub fn is_stale(&self) -> bool {
@@ -106,10 +91,7 @@ impl ProblemView {
         if matches!(self.run, RunState::Running { .. }) {
             return;
         }
-        if let Err(e) = self.reload() {
-            self.message = format!("Reload failed: {e}");
-            return;
-        }
+        self.mtime = modified(&self.path);
         let (tx, rx) = mpsc::channel();
         let (suite, path) = (suite.to_string(), self.path.clone());
         std::thread::spawn(move || tx.send(runner::run(&suite, &path)));
@@ -134,7 +116,6 @@ impl ProblemView {
     pub fn scroll_by(&mut self, delta: i16) {
         let s = match self.focused {
             Panel::Description => &mut self.scroll.desc,
-            Panel::Code => &mut self.scroll.code,
             Panel::Output => &mut self.scroll.output,
         };
         *s = s.saturating_add_signed(delta);
@@ -147,29 +128,24 @@ fn modified(path: &Path) -> Option<SystemTime> {
 
 /// Saved work wins; otherwise the starter is seeded to disk. A problem without
 /// a starter (Premium) never writes, so an existing file is never clobbered.
-fn load_code(problem: &Problem) -> (PathBuf, String) {
+fn seed_solution(problem: &Problem) -> PathBuf {
     let path = code_file_path(&problem.slug);
     match std::fs::read(&path) {
-        Ok(bytes) => {
-            let saved = String::from_utf8_lossy(&bytes).into_owned();
-            if !saved.trim().is_empty() {
-                return (path, saved);
-            }
-        }
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return (path, String::new()),
-        Err(_) => {}
+        Ok(bytes) if !String::from_utf8_lossy(&bytes).trim().is_empty() => return path,
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return path,
+        _ => {}
     }
     let starter = problem.starter();
     if !starter.is_empty() {
         if let Some(dir) = path.parent() { std::fs::create_dir_all(dir).ok(); }
         std::fs::write(&path, starter).ok();
     }
-    (path, starter.to_string())
+    path
 }
 
 pub enum Page { List, Problem(ProblemView) }
 
-pub enum Action { Quit, LaunchEditor(EditorDef), SyncDetached, CopyCommand, RunTests, None }
+pub enum Action { Quit, LaunchEditor(EditorDef), CopyCommand, RunTests, None }
 
 pub struct App {
     pub catalog: Catalog,
@@ -244,6 +220,7 @@ impl App {
         if let Some(idx) = self.selected() {
             let view = ProblemView::open(idx, &self.catalog.problems()[idx]);
             self.page = Page::Problem(view);
+            self.run_tests();
         }
     }
 
@@ -273,7 +250,7 @@ impl App {
     /// first poll after the run ends reloads it once and runs again.
     pub fn poll_disk(&mut self) {
         let Page::Problem(view) = &mut self.page else { return };
-        if matches!(view.run, RunState::Running { .. }) || !view.poll_disk() {
+        if matches!(view.run, RunState::Running { .. }) || !view.saved_since_last_run() {
             return;
         }
         if let Some(suite) = self.suites.get(&self.catalog.problems()[view.idx].slug) {
@@ -306,19 +283,16 @@ pub fn list_keys(app: &App) -> Vec<(&'static str, &'static str)> {
     ]
 }
 
-pub fn problem_keys(app: &App, view: &ProblemView) -> Vec<(&'static str, &'static str)> {
-    vec![
+pub fn problem_keys<'a>(app: &'a App, view: &ProblemView) -> Vec<(&'a str, &'a str)> {
+    let mut keys = vec![
         ("b", "back"),
         ("q", "quit"),
         ("x", if app.is_solved(view.idx) { "unsolve" } else { "solved" }),
         ("r", "run tests"),
-        ("p", "desc"),
-        ("o", "output"),
-        ("c", if view.collapsed.code { "show code" } else { "hide code" }),
-        ("Tab", "focus"),
-        ("y", "sync"),
-        ("Y", "yank"),
-    ]
+    ];
+    keys.extend(app.editors.iter().map(|ed| (ed.key.as_str(), ed.name.as_str())));
+    keys.extend([("p", "desc"), ("o", "tests"), ("Tab", "focus"), ("Y", "yank")]);
+    keys
 }
 
 pub fn handle_key(app: &mut App, key: KeyCode) -> Action {
@@ -375,7 +349,6 @@ fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
         KeyCode::Char('q') => return Action::Quit,
         KeyCode::Char('b') => { app.page = Page::List; return Action::None; }
         KeyCode::Char('x') => { app.toggle_solved(); return Action::None; }
-        KeyCode::Char('y') => return Action::SyncDetached,
         KeyCode::Char('Y') => return Action::CopyCommand,
         KeyCode::Char('r') => return Action::RunTests,
         _ => {}
@@ -384,20 +357,18 @@ fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
     match key {
         KeyCode::Tab => {
             view.focused = match view.focused {
-                Panel::Code => Panel::Description,
                 Panel::Description => Panel::Output,
-                Panel::Output => Panel::Code,
+                Panel::Output => Panel::Description,
             };
         }
-        KeyCode::Char('c') => view.collapsed.code = !view.collapsed.code,
         KeyCode::Char('p') => {
             if view.collapsed.desc { view.collapsed.desc = false; view.focused = Panel::Description; }
-            else if view.focused == Panel::Description { view.collapsed.desc = true; view.focused = Panel::Code; }
+            else if view.focused == Panel::Description { view.collapsed.desc = true; view.focused = Panel::Output; }
             else { view.focused = Panel::Description; }
         }
         KeyCode::Char('o') => {
             if view.collapsed.output { view.collapsed.output = false; view.focused = Panel::Output; }
-            else if view.focused == Panel::Output { view.collapsed.output = true; view.focused = Panel::Code; }
+            else if view.focused == Panel::Output { view.collapsed.output = true; view.focused = Panel::Description; }
             else { view.focused = Panel::Output; }
         }
         KeyCode::Char('j') | KeyCode::Down => view.scroll_by(1),
@@ -413,7 +384,7 @@ mod tests {
     use crate::catalog::ProblemId;
 
     #[test]
-    fn a_solution_that_is_not_utf8_is_shown_and_never_replaced_by_the_starter() {
+    fn a_solution_that_is_not_utf8_is_never_replaced_by_the_starter() {
         let catalog = Catalog::embedded();
         let problem = catalog.problems().iter().find(|p| p.slug == "two-sum").unwrap();
         let path = code_file_path(&problem.slug);
@@ -421,8 +392,7 @@ mod tests {
         let mine = b"// caf\xe9 my work\nvar twoSum = 1;\n";
         std::fs::write(&path, mine).unwrap();
 
-        let (_, code) = load_code(problem);
-        assert!(code.contains("my work"));
+        seed_solution(problem);
         assert_eq!(std::fs::read(&path).unwrap(), mine);
     }
 
@@ -534,7 +504,7 @@ mod tests {
         let mut app = app();
         let path = dir.0.join("two-sum.js");
         std::fs::write(&path, contents).unwrap();
-        app.page = Page::Problem(ProblemView::new(0, path.clone(), contents.to_string()));
+        app.page = Page::Problem(ProblemView::new(0, path.clone()));
         (app, path)
     }
 
@@ -562,43 +532,17 @@ mod tests {
         handle_key(&mut app, KeyCode::Enter);
         press(&mut app, "zia!");
         handle_key(&mut app, KeyCode::Backspace);
-        assert_eq!(view(&mut app).code, "const a = 1;");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "const a = 1;");
     }
 
     #[test]
-    fn external_change_auto_syncs_the_code_panel() {
-        let dir = TempDir::new("reload");
-        let (mut app, path) = app_with_file(&dir, "old");
-        view(&mut app).detached = Some("Cursor".into());
-        view(&mut app).poll_disk();
-        assert_eq!(view(&mut app).message, "");
-        touch_later(&path, "new");
-        view(&mut app).poll_disk();
-        assert_eq!(view(&mut app).code, "new");
-        assert_eq!(view(&mut app).message, "Auto-synced from Cursor.");
-    }
-
-    #[test]
-    fn a_failed_auto_reload_does_not_repeat_every_poll() {
-        let dir = TempDir::new("badreload");
-        let (mut app, path) = app_with_file(&dir, "mine");
-        touch_later(&path, [0xff, 0xfe]);
-
-        view(&mut app).poll_disk();
-        assert_eq!(view(&mut app).code, "mine");
-        assert!(!view(&mut app).is_stale());
-    }
-
-    #[test]
-    fn y_returns_sync_and_trusted_editors_launch() {
+    fn trusted_editors_launch_and_untrusted_ones_are_blocked() {
         let dir = TempDir::new("keys");
         let (mut app, _) = app_with_file(&dir, "");
         app.editors = vec![
             EditorDef { name: "nvim".into(), key: "e".into(), command: "nvim".into(), detach: false },
             EditorDef { name: "Zed".into(), key: "Z".into(), command: "zed".into(), detach: true },
         ];
-        assert!(matches!(handle_key(&mut app, KeyCode::Char('y')), Action::SyncDetached));
         assert!(matches!(handle_key(&mut app, KeyCode::Char('e')), Action::LaunchEditor(_)));
         assert!(matches!(handle_key(&mut app, KeyCode::Char('Z')), Action::None));
         assert!(view(&mut app).message.contains("Blocked: 'zed'"));
@@ -614,7 +558,6 @@ mod tests {
         let path = view(&mut app).path.clone();
         assert_eq!(path, crate::state::config_dir().join(format!("{slug}.js")));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), starter);
-        assert_eq!(view(&mut app).code, starter);
         assert!(starter.contains("var twoSum = function"), "{starter}");
     }
 
@@ -635,12 +578,9 @@ mod tests {
     }
 
     #[test]
-    fn r_reloads_the_file_before_running_so_the_code_panel_matches() {
+    fn r_starts_a_run() {
         let mut app = open("two-sum");
-        let path = view(&mut app).path.clone();
-        std::fs::write(&path, "var twoSum = () => [0, 1];").unwrap();
         app.run_tests();
-        assert_eq!(view(&mut app).code, "var twoSum = () => [0, 1];");
         assert!(matches!(view(&mut app).run, RunState::Running { .. }));
     }
 
@@ -699,7 +639,6 @@ mod tests {
         let path = view(&mut app).path.clone();
         touch_later(&path, "var twoSum = () => [0, 1];");
         app.poll_disk();
-        assert_eq!(view(&mut app).code, "var twoSum = () => [0, 1];");
         assert!(matches!(view(&mut app).run, RunState::Running { .. }));
     }
 
@@ -715,7 +654,6 @@ mod tests {
 
         finish_current_run(&mut app, Outcome::NodeMissing);
         assert!(matches!(view(&mut app).run, RunState::Running { .. }), "a queued save reruns");
-        assert_eq!(view(&mut app).code, "var twoSum = () => [1, 0];");
 
         finish_current_run(&mut app, Outcome::NodeMissing);
         assert!(matches!(view(&mut app).run, RunState::Done(Outcome::NodeMissing)), "only one rerun");
@@ -731,13 +669,11 @@ mod tests {
     }
 
     #[test]
-    fn saving_a_problem_with_no_suite_only_syncs() {
+    fn saving_a_problem_with_no_suite_runs_nothing() {
         let mut app = open("group-anagrams");
         let path = view(&mut app).path.clone();
         touch_later(&path, "mine");
         app.poll_disk();
-        assert_eq!(view(&mut app).code, "mine");
-        assert_eq!(view(&mut app).message, "Auto-synced from disk.");
         assert!(matches!(view(&mut app).run, RunState::Idle));
     }
 
@@ -755,6 +691,36 @@ mod tests {
         let Page::Problem(v) = &app.page else { unreachable!() };
         let keys = problem_keys(&app, v);
         assert!(!keys.iter().any(|(k, _)| *k == "Enter"), "{keys:?}");
-        assert!(keys.contains(&("y", "sync")) && keys.contains(&("Y", "yank")));
+        assert!(keys.contains(&("Y", "yank")), "{keys:?}");
+    }
+
+    #[test]
+    fn help_bar_lists_the_open_in_editor_keys() {
+        let dir = TempDir::new("help-editors");
+        let (mut app, _) = app_with_file(&dir, "");
+        app.editors = vec![EditorDef { name: "nvim".into(), key: "e".into(), command: "nvim".into(), detach: false }];
+        let Page::Problem(v) = &app.page else { unreachable!() };
+        assert!(problem_keys(&app, v).contains(&("e", "nvim")));
+    }
+
+    fn open_from_list(query: &str) -> App {
+        let mut app = app();
+        press(&mut app, &format!("/{query}"));
+        handle_key(&mut app, KeyCode::Enter);
+        handle_key(&mut app, KeyCode::Enter);
+        app
+    }
+
+    #[test]
+    fn opening_a_problem_with_a_suite_runs_it_without_a_key_press() {
+        let mut app = open_from_list("two sum");
+        assert!(matches!(view(&mut app).run, RunState::Running { .. }));
+    }
+
+    #[test]
+    fn opening_a_problem_without_a_suite_says_so() {
+        let mut app = open_from_list("group anagrams");
+        assert!(matches!(view(&mut app).run, RunState::Idle));
+        assert_eq!(view(&mut app).message, "No tests for this problem yet.");
     }
 }

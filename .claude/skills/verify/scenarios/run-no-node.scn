@@ -1,10 +1,9 @@
+# Opening a problem runs its suite at once; with no Node.js the Tests panel says how to fix it.
 size 140x40
 no-node
 launch
 wait-for 0/167
 key Enter
-wait-for var twoSum
-key r
 wait-for Node.js not found ~ 10
 expect Node.js not found on PATH.
 expect Node 20+ (nodejs.org) to run tests.

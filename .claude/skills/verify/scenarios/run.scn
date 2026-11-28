@@ -1,3 +1,4 @@
+# Run tests: opening runs the suite with no key, r re-runs it; pass, wrong answer with console.log, timeout, load error, a second suite, and a problem with no suite.
 size 140x40
 write .grind-tui/two-sum.js
 var twoSum = function(nums, target) {
@@ -22,14 +23,11 @@ EOF
 launch
 wait-for 0/167
 key Enter
-wait-for const seen = new Map()
-expect r run tests
-reject Tests
-key r
-wait-for passed ~ 15
+wait-for ✓ 17/17 ~ 15
 expect Tests  ✓ 17/17 passed
-expect (r to re-run
-expect-ansi 48;2;255;42;109m Status
+expect r run tests
+reject (r to re-run
+expect-ansi 48;2;255;42;109m Tests
 snap pass
 write .grind-tui/two-sum.js
 var twoSum = function(nums, target) {
@@ -47,7 +45,6 @@ expect expected   [0,1]
 expect got        [0,0]
 expect console.log (1 line)
 expect checking 4
-expect return [0, 0];
 snap wrong-answer
 write .grind-tui/two-sum.js
 var twoSum = function(nums, target) {
@@ -57,7 +54,6 @@ EOF
 key r
 wait-for timed out after 2s ~ 15
 expect case 1 (example) timed out after 2s
-expect while (true) {}
 snap timeout
 write .grind-tui/two-sum.js
 var twoSum = function(nums, target) {
@@ -71,7 +67,6 @@ snap load-error
 key b
 key j Enter
 wait-for Valid Parentheses
-key r
 wait-for passed ~ 15
 expect Tests  ✓
 snap second-suite
@@ -81,9 +76,11 @@ text group anag
 key Esc
 key Enter
 wait-for group-anagrams.js
+expect No tests for this problem yet.
+reject passed
+reject running
 key r
 expect No tests for this problem yet.
-reject Tests
 snap no-suite
 key q
 expect-exit 0

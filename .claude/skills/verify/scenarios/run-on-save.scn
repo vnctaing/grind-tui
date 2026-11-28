@@ -1,10 +1,11 @@
+# Watch mode: opening runs the suite with no key, and each save of the solution file re-runs it.
 size 140x40
 launch
 wait-for 0/167
 key Enter
-wait-for two-sum.js
-reject Tests
-snap opened
+wait-for Tests  ✗ 0/17 passed ~ 15
+expect watching ~/.grind-tui/two-sum.js
+snap opened-starter
 write .grind-tui/two-sum.js
 var twoSum = function(nums, target) {
   const seen = new Map();
@@ -14,10 +15,10 @@ var twoSum = function(nums, target) {
   }
 };
 EOF
-wait-for passed ~ 15
+wait-for ✓ 17/17 ~ 15
 expect Tests  ✓ 17/17 passed
-expect Auto-synced from disk.
-expect const seen = new Map()
+reject Auto-synced
+reject const seen
 snap saved-correct
 write .grind-tui/two-sum.js
 var twoSum = function(nums, target) {
@@ -27,7 +28,7 @@ EOF
 wait-for ✗ ~ 15
 expect Tests  ✗ 0/17 passed
 expect got        [0,0]
-expect return [0, 0];
+reject return [0, 0];
 snap saved-wrong
 key q
 expect-exit 0

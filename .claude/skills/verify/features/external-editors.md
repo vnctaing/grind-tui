@@ -1,16 +1,16 @@
 # External editors
 
-The problem page opens the solution file in an external editor from `~/.grind-tui/editors.json`. Blocking editors suspend the TUI and reload on exit; detached editors run in the background and the TUI auto-syncs on save.
+The problem page opens the solution file in an external editor from `~/.grind-tui/editors.json`. The editor keys sit in the help bar (`e nvim • v vim • C Cursor • V VSCode`). Blocking editors suspend the TUI; detached editors run in the background. Either way, a save re-runs the tests.
 
 ## Sub-features
 
-- `ext-blocking` `e` nvim, `v` vim: TUI suspends, editor runs in the same terminal, `Reloaded from vim.` on exit.
-- `ext-detached` `C` Cursor, `V` VSCode: `Opened in Cursor, auto-syncing on save.`, the Code panel hint becomes `live from Cursor · c hide`, then `Auto-synced from Cursor.` and the new line in the Code panel when the file changes.
+- `ext-blocking` `e` nvim, `v` vim: TUI suspends, editor runs in the same terminal, `Back from vim.` on exit, and the save starts a run.
+- `ext-detached` `C` Cursor, `V` VSCode: `Opened in Cursor.`, then each save starts a run.
 - `ext-blocked` an untrusted command is refused: `Blocked: 'rm' is not a trusted editor`.
 
 ## How to get to it (user POV)
 
-- Open a problem; the editor bar reads `open in e nvim • v vim • C Cursor • …`.
+- Open a problem; the help bar lists the editor keys after `r run tests`.
 
 ## Driving it with drive.py
 
@@ -18,12 +18,14 @@ Preconditions:
 
 - Seed `.grind-tui/editors.json` with vim (`v`), Cursor (`C`, detach), and an untrusted `rm` (`X`) before `launch`.
 
-- **Blocked.** `key X`. Status shows `Blocked: 'rm' is not a trusted editor`.
-- **Vim.** `key v`, `wait-for two-sum.js` (vim's own status line), `key G o`, `text // edited in vim`, `key Escape`, `text :wq`, `key Enter`. `wait-for Reloaded from vim.`; code shows the line and the file contains it.
-- **Cursor.** `key C`. `Opened in Cursor, auto-syncing on save.`; `wait-for Auto-synced from Cursor. ~ 6`; `key o o` collapses Status so the code panel fits the whole file at 80x24; code shows `// saved by cursor stub` with its gutter number; `expect-file launched.txt ~ cursor`.
+- **Keys.** `expect v vim`, `expect C Cursor` in the help bar.
+- **Blocked.** `key X`. Tests panel shows `Blocked: 'rm' is not a trusted editor`.
+- **Vim.** `key v`, `wait-for two-sum.js` (vim's own status line), `key G o`, `text // edited in vim`, `key Escape`, `text :wq`, `key Enter`. `wait-for Back from vim.`, then `wait-for Tests  ✗ 0/17 passed ~ 15`; the file contains the line and the screen does not (no code preview).
+- **Cursor.** `key C`, `expect Opened in Cursor.`, `sleep 2`, `expect-file .grind-tui/two-sum.js ~ // saved by cursor stub`, `wait-for Tests  ✗ 0/17 passed ~ 15`, `expect-file launched.txt ~ cursor`.
 
 ## Gotchas
 
 - `cursor` is installed on this machine. Outside `drive.py` the `C` key would open the real app.
 - vim runs with an empty HOME, so no vimrc; its screen is plain and has no theme colours.
-- Auto-sync polls every 500 ms only on the problem page.
+- The file watch polls every 500 ms only on the problem page.
+- The Cursor stub's save gives the same `✗ 0/17` as before it, so the screen alone does not prove a second run; the file side effect does.

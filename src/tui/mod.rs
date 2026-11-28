@@ -1,6 +1,5 @@
 mod app;
 mod editor;
-mod highlight;
 mod list_view;
 mod markdown;
 mod problem_view;
@@ -104,14 +103,6 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
                     Action::LaunchEditor(ed) => launch_editor(terminal, app, &ed)?,
                     Action::CopyCommand => copy_command(app),
                     Action::RunTests => app.run_tests(),
-                    Action::SyncDetached => {
-                        if let Page::Problem(view) = &mut app.page {
-                            view.message = match view.reload() {
-                                Ok(()) => "Synced.".to_string(),
-                                Err(e) => format!("Sync error: {e}"),
-                            };
-                        }
-                    }
                 }
             }
             _ => {}
@@ -127,16 +118,12 @@ fn launch_editor(
     let Page::Problem(view) = &mut app.page else { return Ok(()) };
     if ed.detach {
         std::process::Command::new(&ed.command).arg(&view.path).spawn().ok();
-        view.detached = Some(ed.name.clone());
-        view.message = format!("Opened in {}, auto-syncing on save.\nFile: {}", ed.name, view.path.display());
+        view.message = format!("Opened in {}.", ed.name);
     } else {
         suspend_tui(terminal)?;
         std::process::Command::new(&ed.command).arg(&view.path).status().ok();
         resume_tui(terminal)?;
-        view.message = match view.reload() {
-            Ok(()) => format!("Reloaded from {}.", ed.name),
-            Err(e) => format!("Reload failed: {e}"),
-        };
+        view.message = format!("Back from {}.", ed.name);
     }
     Ok(())
 }
