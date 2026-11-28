@@ -27,5 +27,5 @@ Preconditions:
 
 - `cursor` is installed on this machine. Outside `drive.py` the `C` key would open the real app.
 - vim runs with an empty HOME, so no vimrc; its screen is plain and has no theme colours.
-- The file watch polls every 500 ms only on the problem page.
+- The file watch polls `~/.grind-tui/*.js` every 500 ms on every page (see follow-and-edit.md).
 - The Cursor stub's save gives the same `✗ 0/17` as before it, so the screen alone does not prove a second run; the file side effect does.

@@ -46,10 +46,7 @@ Scenario steps, one per line (`#` lines are comments):
 | `write REL` … `EOF` | Write the following lines to `$HOME/REL`. Before `launch` it seeds state; after, it is an external edit. |
 | `launch [args]` | Start the app, e.g. `launch --list grind75 --difficulty easy`. |
 | `no-node` | Before `launch`: drop every PATH directory that holds a `node`, so the app sees no Node.js. |
-| `env K=V` | Before `launch`: set K in the app's environment, e.g. `env HERDR_ENV=1`. A `herdr` stub on PATH logs its argv to `$HOME/launched.txt` and answers `pane split` with herdr's JSON (`HERDR_STUB_FAIL=1` makes it fail). |
-| `env TMUX` | Before `launch`: tell the app it runs inside this harness's tmux server, so it can split real panes. The app then runs without the outer no-network sandbox (macOS nests sandboxes only with identical profiles); `r` still runs node under the runner's own sandbox. |
-| `pane N` | Send keys to and capture pane N of the app's window from now on (0 is the app). |
-| `panes N` | The app's window has N panes. |
+| `env K=V` | Before `launch`: set K in the app's environment, e.g. `env EDITOR=edit-stub`. The `edit-stub` on PATH logs `edit-stub <args>` to `$HOME/launched.txt` and exits with `$EDIT_STUB_STATUS` (default 0). |
 | `key K [K…]` | tmux key names, sent one by one: `Enter`, `Esc`, `Tab`, `BTab`, `Up`, `End`, `BSpace`, or a single character such as `x` or `G`. |
 | `text …` | Literal text, everything after `text ` including leading spaces. Typed into whatever has focus. |
 | `sleep S` | Wait S seconds, then capture. |

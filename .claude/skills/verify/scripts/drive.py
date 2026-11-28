@@ -32,12 +32,7 @@ STUBS = {
         f'( sleep 1; printf "\\n// saved by {name} stub\\n" >> "$1" ) >/dev/null 2>&1 &\n'
         for name in ("code", "cursor")
     },
-    # Never reach the user's live herdr. Logs argv; `pane split` answers with
-    # the JSON shape real herdr prints, or fails when HERDR_STUB_FAIL is set.
-    "herdr": 'echo "herdr $*" >> "$HOME/launched.txt"\n'
-    'if [ -n "$HERDR_STUB_FAIL" ]; then echo \'{"error":{"message":"stub refused"}}\' >&2; exit 1; fi\n'
-    'case "$1 $2" in "pane split") echo \'{"id":"cli:pane:split","result":{"pane":{"pane_id":"w1:p2",'
-    '"tab_id":"w1:t1","workspace_id":"w1","focused":true},"type":"pane_split"}}\' ;; esac\n',
+    "edit-stub": 'echo "edit-stub $*" >> "$HOME/launched.txt"\nexit "${EDIT_STUB_STATUS:-0}"\n',
 }
 
 
@@ -57,7 +52,6 @@ class Run:
         self.ansi = ""
         self.hide_node = False
         self.extra_env: dict[str, str] = {}
-        self.target = "g:0.0"
 
     def tmux(self, *args: str, check: bool = True) -> str:
         cmd = ["tmux", "-L", self.sock, "-f", "/dev/null", *args]
@@ -87,28 +81,14 @@ class Run:
         self.tmux("set", "-g", "terminal-features", ",*:RGB")
         self.tmux("set", "-g", "remain-on-exit", "on")
         self.tmux("set", "-g", "escape-time", "0")
-        # Panes the app splits off are started by this server, not the sandbox:
-        # keep them on the temp HOME and stubs too.
-        self.tmux("set-environment", "-g", "HOME", str(self.home))
-        self.tmux("set-environment", "-g", "PATH", self.path())
 
-    def path(self) -> str:
+    def launch(self, args: str):
         dirs = os.environ["PATH"].split(os.pathsep)
         if self.hide_node:
             dirs = [d for d in dirs if not (Path(d) / "node").exists()]
-        return os.pathsep.join([str(self.home / "stub-bin"), *dirs])
-
-    def launch(self, args: str):
-        sandbox = ["sandbox-exec", "-p", shlex.quote(NO_NETWORK)]
-        if "TMUX" in self.extra_env:
-            socket = self.tmux("display", "-p", "#{socket_path}").strip()
-            self.extra_env["TMUX"] = f"{socket},{self.tmux('display', '-p', '#{pid}').strip()},0"
-            # The app must reach this server's socket, and macOS only nests the
-            # runner's own no-network sandbox inside an identical profile.
-            sandbox = []
         env = {
             "HOME": str(self.home),
-            "PATH": self.path(),
+            "PATH": os.pathsep.join([str(self.home / "stub-bin"), *dirs]),
             "TERM": "xterm-256color",
             "COLORTERM": "truecolor",
             "LANG": "en_US.UTF-8",
@@ -116,13 +96,13 @@ class Run:
         }
         inner = " ".join(
             ["env", "-i", *(f"{k}={shlex.quote(v)}" for k, v in env.items()),
-             *sandbox, shlex.quote(str(BINARY)), args]
+             "sandbox-exec", "-p", shlex.quote(NO_NETWORK), shlex.quote(str(BINARY)), args]
         )
         self.tmux("new-session", "-d", "-s", "g", "-x", str(self.width), "-y", str(self.height), inner)
         self.tmux("kill-session", "-t", "boot", check=False)
 
     def pane_text(self) -> str:
-        return self.tmux("capture-pane", "-t", self.target, "-p")
+        return self.tmux("capture-pane", "-t", "g", "-p")
 
     def settle(self, timeout: float = 3.0):
         """Waits until two captures 150ms apart match, so the frame is drawn."""
@@ -130,7 +110,7 @@ class Run:
         prev = None
         while time.time() < deadline:
             time.sleep(0.15)
-            now = self.tmux("capture-pane", "-t", self.target, "-p", "-e")
+            now = self.tmux("capture-pane", "-t", "g", "-p", "-e")
             if now == prev and self.pane_text().strip():
                 return
             prev = now
@@ -140,7 +120,7 @@ class Run:
         # Per-row capture: a whole-pane capture writes colours relative to the
         # previous line and drops trailing background, which freeze misdraws.
         rows = [
-            self.tmux("capture-pane", "-t", self.target, "-p", "-e", "-N", "-S", str(r), "-E", str(r)).rstrip("\n")
+            self.tmux("capture-pane", "-t", "g", "-p", "-e", "-N", "-S", str(r), "-E", str(r)).rstrip("\n")
             for r in range(self.height)
         ]
         self.ansi = "\n".join(rows) + "\n"
@@ -156,7 +136,7 @@ class Run:
             self.record(f"  snap {stem.with_suffix('.png')}")
 
     def pane_dead(self) -> tuple[bool, str]:
-        out = self.tmux("display", "-p", "-t", "g:0.0", "#{pane_dead} #{pane_dead_status}").split()
+        out = self.tmux("display", "-p", "-t", "g", "#{pane_dead} #{pane_dead_status}").split()
         return out[0] == "1", (out[1] if len(out) > 1 else "")
 
     def step(self, cmd: str, args: str, body: str | None):
@@ -167,15 +147,6 @@ class Run:
         if cmd == "env":
             key, _, value = args.partition("=")
             self.extra_env[key] = value
-            return
-        if cmd == "pane":
-            self.target = f"g:0.{args}"
-            self.settle()
-            self.capture(f"pane-{args}", png=False)
-            return
-        if cmd == "panes":
-            count = len(self.tmux("list-panes", "-t", "g:0").splitlines())
-            self.check(count == int(args), f"window has {args} panes (has {count})")
             return
         if cmd == "no-node":
             self.hide_node = True
@@ -192,13 +163,13 @@ class Run:
             return
         if cmd == "key":
             for k in args.split():
-                self.tmux("send-keys", "-t", self.target, KEY_ALIASES.get(k, k))
+                self.tmux("send-keys", "-t", "g", KEY_ALIASES.get(k, k))
                 time.sleep(0.05)
             self.settle()
             self.capture(f"key-{args}", png=False)
             return
         if cmd == "text":
-            self.tmux("send-keys", "-t", self.target, "-l", args)
+            self.tmux("send-keys", "-t", "g", "-l", args)
             self.settle()
             self.capture(f"text-{args}", png=False)
             return

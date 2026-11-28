@@ -5,7 +5,7 @@ mod markdown;
 mod problem_view;
 mod theme;
 
-pub use app::{App, ListFilter};
+pub use app::{seed_solution, App, ListFilter};
 pub use editor::load_editors;
 pub(crate) use problem_view::outcome_text;
 
@@ -15,7 +15,7 @@ use crossterm::{
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use editor::{open_in_pane, EditorDef, Host};
+use editor::EditorDef;
 use list_view::draw_list_page;
 use problem_view::draw_problem_page;
 use ratatui::{backend::CrosstermBackend, style::Style, Frame, Terminal};
@@ -76,8 +76,7 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
 
         let timeout = match &app.page {
             Page::Problem(view) if matches!(view.run, RunState::Running { .. }) => Duration::from_millis(100),
-            Page::Problem(_) => Duration::from_millis(500),
-            Page::List => Duration::from_secs(3600),
+            _ => Duration::from_millis(500),
         };
 
         if !event::poll(timeout)? {
@@ -119,22 +118,12 @@ fn launch_editor(
     if ed.detach {
         std::process::Command::new(&ed.command).arg(&view.path).spawn().ok();
         view.message = format!("Opened in {}.", ed.name);
-        return Ok(());
+    } else {
+        suspend_tui(terminal)?;
+        std::process::Command::new(&ed.command).arg(&view.path).status().ok();
+        resume_tui(terminal)?;
+        view.message = format!("Back from {}.", ed.name);
     }
-    let mut note = String::new();
-    if let Some(host) = Host::detect(|key| std::env::var(key).ok()) {
-        match open_in_pane(host, &ed.command, &view.path) {
-            Ok(()) => {
-                view.message = format!("Opened {} in a new {} pane.", ed.name, host.name());
-                return Ok(());
-            }
-            Err(why) => note = format!(" ({why}, so it opened here.)"),
-        }
-    }
-    suspend_tui(terminal)?;
-    std::process::Command::new(&ed.command).arg(&view.path).status().ok();
-    resume_tui(terminal)?;
-    view.message = format!("Back from {}.{note}", ed.name);
     Ok(())
 }
 
@@ -151,7 +140,7 @@ fn system_copy(text: &str) -> io::Result<()> {
 
 fn copy_command(app: &mut App) {
     let Page::Problem(view) = &mut app.page else { return };
-    let cmd = format!("nvim {}", view.path.display());
+    let cmd = problem_view::edit_command(&app.catalog.problems()[view.idx].slug);
     view.message = match system_copy(&cmd) {
         Ok(_) => format!("Copied: {}", cmd),
         Err(_) => format!("Copy failed. Command: {}", cmd),

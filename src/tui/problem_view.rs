@@ -56,7 +56,18 @@ fn draw_top_bar(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, p: &Pr
     }
     spans.push(Span::raw(" "));
     spans.push(status_pill(app.is_solved(view.idx)));
+    let used = Line::from(spans.clone()).width();
+    let room = usize::from(area.width).saturating_sub(used + 2);
+    let command = edit_command(&p.slug);
+    if let Some(label) = [format!("edit: {command}"), command].into_iter().find(|l| l.chars().count() <= room) {
+        spans.push(Span::raw(" ".repeat(usize::from(area.width) - used - label.chars().count())));
+        spans.push(Span::styled(label, Style::default().fg(t::MUTED)));
+    }
     f.render_widget(Paragraph::new(Line::from(spans)), area);
+}
+
+pub(crate) fn edit_command(slug: &str) -> String {
+    format!("grind edit {slug}")
 }
 
 fn draw_body(f: &mut Frame, area: Rect, view: &ProblemView, problem: &Problem) {
@@ -542,7 +553,25 @@ mod tests {
         let bottom = rows(&render(&mut app, 80, 24)).pop().unwrap();
         assert!(bottom.starts_with("r run tests • Tab focus • p desc • o tests • b back • q quit • x solved"), "{bottom:?}");
         let full = rows(&render(&mut app, 200, 24)).pop().unwrap();
-        assert!(full.trim_end().ends_with("e ede • v edv • C edC • V edV • Y yank"), "{full:?}");
+        assert!(full.trim_end().ends_with("e ede • v edv • C edC • V edV • Y copy edit cmd"), "{full:?}");
+    }
+
+    #[test]
+    fn the_top_bar_names_the_edit_command_whole_or_not_at_all() {
+        let mut app = app_on("two-sum");
+        let top = rows(&render(&mut app, 80, 24)).remove(0);
+        assert!(top.trim_end().ends_with("edit: grind edit two-sum"), "{top:?}");
+        assert!(top.contains("Two Sum"), "{top:?}");
+
+        let long = "construct-binary-tree-from-preorder-and-inorder-traversal";
+        let mut app = app_on(long);
+        for width in 20..=200 {
+            let top = rows(&render(&mut app, width, 24)).remove(0);
+            let top = top.trim_end();
+            assert!(top.ends_with(&format!("grind edit {long}")) || !top.contains("grind"), "width {width}: {top:?}");
+        }
+        let wide = rows(&render(&mut app, 200, 24)).remove(0);
+        assert!(wide.contains(&format!("edit: grind edit {long}")), "{wide:?}");
     }
 
     #[test]

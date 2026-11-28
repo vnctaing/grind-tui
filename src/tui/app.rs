@@ -4,6 +4,7 @@ use crate::runner::{self, Outcome, Suites};
 use crate::state::AppState;
 use crossterm::event::KeyCode;
 use ratatui::widgets::ListState;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant, SystemTime};
@@ -153,7 +154,7 @@ fn modified(path: &Path) -> Option<SystemTime> {
 
 /// Saved work wins; otherwise the starter is seeded to disk. A problem without
 /// a starter (Premium) never writes, so an existing file is never clobbered.
-fn seed_solution(problem: &Problem) -> PathBuf {
+pub fn seed_solution(problem: &Problem) -> PathBuf {
     let path = code_file_path(&problem.slug);
     match std::fs::read(&path) {
         Ok(bytes) if !String::from_utf8_lossy(&bytes).trim().is_empty() => return path,
@@ -184,6 +185,7 @@ pub struct App {
     pub filtered: Vec<usize>,
     pub list_state: ListState,
     pub page: Page,
+    saves: HashMap<PathBuf, SystemTime>,
 }
 
 impl App {
@@ -206,7 +208,9 @@ impl App {
             filtered: vec![],
             list_state: ListState::default(),
             page: Page::List,
+            saves: HashMap::new(),
         };
+        app.newest_save();
         app.refilter();
         let last = app.progress.last_problem_id;
         if let Some(row) = app.filtered.iter().position(|&i| Some(app.catalog.problems()[i].id) == last) {
@@ -243,10 +247,20 @@ impl App {
 
     pub fn open_selected(&mut self) {
         if let Some(idx) = self.selected() {
-            let view = ProblemView::open(idx, &self.catalog.problems()[idx]);
-            self.page = Page::Problem(view);
-            self.run_tests();
+            self.open(idx);
         }
+    }
+
+    fn open(&mut self, idx: usize) {
+        if let Some(row) = self.filtered.iter().position(|&i| i == idx) {
+            self.list_state.select(Some(row));
+        }
+        let view = ProblemView::open(idx, &self.catalog.problems()[idx]);
+        if let Some(mtime) = view.mtime {
+            self.saves.insert(view.path.clone(), mtime);
+        }
+        self.page = Page::Problem(view);
+        self.run_tests();
     }
 
     pub fn toggle_solved(&mut self) {
@@ -271,9 +285,23 @@ impl App {
         }
     }
 
-    /// A save during a run is left unread, so the file stays stale and the
+    /// A save to another problem's file opens that problem. A save during a
+    /// run of the open problem is left unread, so the file stays stale and the
     /// first poll after the run ends reloads it once and runs again.
     pub fn poll_disk(&mut self) {
+        if self.searching {
+            return;
+        }
+        if let Some(idx) = self.newest_save() {
+            let open = match &self.page {
+                Page::Problem(view) => Some(view.idx),
+                Page::List => None,
+            };
+            if open != Some(idx) {
+                self.open(idx);
+                return;
+            }
+        }
         let Page::Problem(view) = &mut self.page else { return };
         if matches!(view.run, RunState::Running { .. }) || !view.saved_since_last_run() {
             return;
@@ -281,6 +309,27 @@ impl App {
         if let Some(suite) = self.suites.get(&self.catalog.problems()[view.idx].slug) {
             view.start_run(suite);
         }
+    }
+
+    fn newest_save(&mut self) -> Option<usize> {
+        let entries = std::fs::read_dir(crate::state::config_dir()).into_iter().flatten().flatten();
+        let mut newest: Option<(SystemTime, usize)> = None;
+        for entry in entries {
+            let path = entry.path();
+            if path.extension().is_none_or(|ext| ext != "js") {
+                continue;
+            }
+            let Some(mtime) = modified(&path) else { continue };
+            if self.saves.insert(path.clone(), mtime) == Some(mtime) {
+                continue;
+            }
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            let Some(idx) = self.catalog.problems().iter().position(|p| p.slug == stem) else { continue };
+            if newest.is_none_or(|(at, _)| mtime > at) {
+                newest = Some((mtime, idx));
+            }
+        }
+        newest.map(|(_, idx)| idx)
     }
 
     fn clear_search(&mut self) {
@@ -329,7 +378,7 @@ pub fn problem_keys<'a>(app: &'a App, view: &ProblemView) -> Vec<(&'a str, &'a s
         ("x", if app.is_solved(view.idx) { "unsolve" } else { "solved" }),
     ];
     keys.extend(app.editors.iter().map(|ed| (ed.key.as_str(), ed.name.as_str())));
-    keys.push(("Y", "yank"));
+    keys.push(("Y", "copy edit cmd"));
     keys
 }
 
@@ -761,9 +810,9 @@ mod tests {
     #[test]
     fn a_message_clears_after_a_few_seconds() {
         let mut app = open("two-sum");
-        view(&mut app).message = "Copied: nvim two-sum.js".into();
+        view(&mut app).message = "Copied: grind edit two-sum".into();
         view(&mut app).poll_run();
-        assert_eq!(view(&mut app).message, "Copied: nvim two-sum.js");
+        assert_eq!(view(&mut app).message, "Copied: grind edit two-sum");
         let Some((_, at)) = &mut view(&mut app).message_clock else { panic!("message not timed") };
         *at -= MESSAGE_TTL;
         view(&mut app).poll_run();
@@ -799,7 +848,7 @@ mod tests {
         let Page::Problem(v) = &app.page else { unreachable!() };
         let keys = problem_keys(&app, v);
         assert!(!keys.iter().any(|(k, _)| *k == "Enter"), "{keys:?}");
-        assert!(keys.contains(&("Y", "yank")), "{keys:?}");
+        assert!(keys.contains(&("Y", "copy edit cmd")), "{keys:?}");
     }
 
     #[test]
@@ -809,6 +858,85 @@ mod tests {
         app.editors = vec![EditorDef { name: "nvim".into(), key: "e".into(), command: "nvim".into(), detach: false }];
         let Page::Problem(v) = &app.page else { unreachable!() };
         assert!(problem_keys(&app, v).contains(&("e", "nvim")));
+    }
+
+    fn save_solution(slug: &str) {
+        let path = code_file_path(slug);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        touch_later(&path, "// mine");
+    }
+
+    fn open_slug(app: &App) -> Option<&str> {
+        match &app.page {
+            Page::Problem(view) => Some(app.catalog.problems()[view.idx].slug.as_str()),
+            Page::List => None,
+        }
+    }
+
+    #[test]
+    fn saving_another_problem_from_the_list_opens_it_and_runs_its_tests() {
+        let mut app = app();
+        save_solution("valid-parentheses");
+        app.poll_disk();
+        assert_eq!(open_slug(&app), Some("valid-parentheses"));
+        assert!(matches!(view(&mut app).run, RunState::Running { .. }));
+        assert_eq!(std::fs::read_to_string(code_file_path("valid-parentheses")).unwrap(), "// mine");
+    }
+
+    #[test]
+    fn saving_another_problem_from_a_problem_page_switches_to_it() {
+        let mut app = open("two-sum");
+        app.poll_disk();
+        save_solution("valid-parentheses");
+        app.poll_disk();
+        assert_eq!(open_slug(&app), Some("valid-parentheses"));
+        save_solution("two-sum");
+        app.poll_disk();
+        assert_eq!(open_slug(&app), Some("two-sum"));
+    }
+
+    #[test]
+    fn files_already_on_disk_at_launch_and_non_problem_files_switch_nothing() {
+        save_solution("valid-parentheses");
+        let mut app = app();
+        app.poll_disk();
+        assert_eq!(open_slug(&app), None);
+        save_solution("scratch");
+        app.poll_disk();
+        assert_eq!(open_slug(&app), None);
+    }
+
+    #[test]
+    fn going_back_right_after_opening_a_new_problem_stays_on_the_list() {
+        let mut app = app();
+        handle_key(&mut app, KeyCode::Enter);
+        assert_eq!(open_slug(&app), Some("two-sum"));
+        press(&mut app, "b");
+        app.poll_disk();
+        assert_eq!(open_slug(&app), None);
+    }
+
+    #[test]
+    fn a_problem_save_counts_even_when_a_scratch_file_was_saved_after_it() {
+        let mut app = app();
+        save_solution("valid-parentheses");
+        let scratch = code_file_path("scratch");
+        touch_after(&scratch, "", 120);
+        app.poll_disk();
+        assert_eq!(open_slug(&app), Some("valid-parentheses"));
+    }
+
+    #[test]
+    fn a_save_while_typing_a_search_waits_until_the_search_closes() {
+        let mut app = app();
+        press(&mut app, "/val");
+        save_solution("valid-parentheses");
+        app.poll_disk();
+        assert_eq!(open_slug(&app), None);
+        assert_eq!(app.query, "val");
+        handle_key(&mut app, KeyCode::Esc);
+        app.poll_disk();
+        assert_eq!(open_slug(&app), Some("valid-parentheses"));
     }
 
     fn open_from_list(query: &str) -> App {

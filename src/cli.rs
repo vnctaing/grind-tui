@@ -13,6 +13,7 @@ pub struct Request<'a> {
 #[derive(Debug, PartialEq)]
 pub enum Usage {
     UnknownProblem(String),
+    Ambiguous { query: String, matches: Vec<String> },
     NoSuite(String),
     MissingFile(PathBuf),
 }
@@ -21,6 +22,16 @@ impl fmt::Display for Usage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Usage::UnknownProblem(slug) => write!(f, "grind: no problem named {slug} in the catalog."),
+            Usage::Ambiguous { query, matches } => {
+                write!(f, "grind: {query:?} matches {} problems. Name one:", matches.len())?;
+                for name in matches.iter().take(SHOWN_MATCHES) {
+                    write!(f, "\n  {name}")?;
+                }
+                if matches.len() > SHOWN_MATCHES {
+                    write!(f, "\n  … and {} more", matches.len() - SHOWN_MATCHES)?;
+                }
+                Ok(())
+            }
             Usage::NoSuite(slug) => write!(f, "grind: {slug} has no offline test suite yet."),
             Usage::MissingFile(file) => write!(f, "grind: {} does not exist.", file.display()),
         }
@@ -46,6 +57,39 @@ pub fn resolve<'a>(arg: &str, config_dir: &Path, catalog: &Catalog, suites: &'a 
 
 pub fn find_problem(catalog: &Catalog, slug: &str) -> Result<usize, Usage> {
     catalog.problems().iter().position(|p| p.slug == slug).ok_or_else(|| Usage::UnknownProblem(slug.into()))
+}
+
+const SHOWN_MATCHES: usize = 10;
+
+/// An exact slug, or the query with spaces as dashes ("two sum"), wins.
+/// Otherwise the query must be part of exactly one slug or title.
+pub fn find_by_query(catalog: &Catalog, query: &str) -> Result<usize, Usage> {
+    let problems = catalog.problems();
+    let q = query.trim().to_lowercase();
+    let dashed = q.split_whitespace().collect::<Vec<_>>().join("-");
+    if let Some(idx) = problems.iter().position(|p| p.slug == q || p.slug == dashed) {
+        return Ok(idx);
+    }
+    let hits: Vec<usize> = (0..problems.len())
+        .filter(|&i| problems[i].slug.contains(&dashed) || problems[i].title.to_lowercase().contains(&q))
+        .collect();
+    match hits[..] {
+        [] => Err(Usage::UnknownProblem(query.into())),
+        [idx] => Ok(idx),
+        _ => Err(Usage::Ambiguous {
+            query: query.into(),
+            matches: hits.iter().map(|&i| problems[i].slug.clone()).collect(),
+        }),
+    }
+}
+
+pub fn pick_editor(flag: Option<String>, var: impl Fn(&str) -> Option<String>, configured: Option<String>) -> String {
+    let set = |v: Option<String>| v.filter(|v| !v.trim().is_empty());
+    set(flag)
+        .or_else(|| set(var("VISUAL")))
+        .or_else(|| set(var("EDITOR")))
+        .or_else(|| set(configured))
+        .unwrap_or_else(|| "nvim".into())
 }
 
 pub fn exit_code(result: &Result<Outcome, Usage>) -> ExitCode {
@@ -121,6 +165,52 @@ mod tests {
         assert_eq!(run("two-sum"), Err(Usage::MissingFile(config_dir().join("two-sum.js"))));
     }
 
+    fn query(q: &str) -> Result<String, Usage> {
+        let catalog = Catalog::embedded();
+        find_by_query(&catalog, q).map(|i| catalog.problems()[i].slug.clone())
+    }
+
+    #[test]
+    fn a_query_names_a_problem_by_slug_title_or_a_unique_part_of_either() {
+        assert_eq!(query("two-sum"), Ok("two-sum".into()), "exact slug beats two-sum-ii");
+        assert_eq!(query("two sum"), Ok("two-sum".into()));
+        assert_eq!(query("Two Sum"), Ok("two-sum".into()));
+        assert_eq!(query("sudoku"), Ok("valid-sudoku".into()));
+        assert_eq!(query("Valid PARENTHESES"), Ok("valid-parentheses".into()));
+        assert_eq!(query("input array is sorted"), Ok("two-sum-ii-input-array-is-sorted".into()));
+    }
+
+    #[test]
+    fn an_ambiguous_query_lists_its_matches_and_an_unmatched_one_is_unknown() {
+        let Err(Usage::Ambiguous { matches, .. }) = query("valid") else { panic!("valid is ambiguous") };
+        assert!(matches.contains(&"valid-parentheses".into()) && matches.contains(&"valid-anagram".into()), "{matches:?}");
+        assert_eq!(query("zzz"), Err(Usage::UnknownProblem("zzz".into())));
+    }
+
+    #[test]
+    fn an_ambiguous_message_shows_ten_matches_and_counts_the_rest() {
+        let matches: Vec<String> = (1..=12).map(|n| format!("p{n}")).collect();
+        let text = Usage::Ambiguous { query: "p".into(), matches }.to_string();
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines[0], r#"grind: "p" matches 12 problems. Name one:"#);
+        assert_eq!(lines[1..11], (1..=10).map(|n| format!("  p{n}")).collect::<Vec<_>>()[..]);
+        assert_eq!(lines[11], "  … and 2 more");
+        assert_eq!(lines.len(), 12);
+    }
+
+    #[test]
+    fn the_editor_is_the_flag_then_visual_then_editor_then_the_configured_one() {
+        let env = |vars: &'static [(&str, &str)]| {
+            move |key: &str| vars.iter().find(|(k, _)| *k == key).map(|(_, v)| v.to_string())
+        };
+        let both = env(&[("VISUAL", "code --wait"), ("EDITOR", "vim")]);
+        assert_eq!(pick_editor(Some("hx".into()), &both, Some("nvim".into())), "hx");
+        assert_eq!(pick_editor(None, &both, Some("nvim".into())), "code --wait");
+        assert_eq!(pick_editor(None, env(&[("VISUAL", ""), ("EDITOR", "vim")]), None), "vim");
+        assert_eq!(pick_editor(None, env(&[]), Some("micro".into())), "micro");
+        assert_eq!(pick_editor(None, env(&[]), None), "nvim");
+    }
+
     #[test]
     fn only_a_pass_exits_zero_and_usage_errors_exit_two() {
         let failure = Failure {
@@ -141,6 +231,7 @@ mod tests {
             (Ok(Outcome::NodeTooOld("v18.0.0".into())), ExitCode::from(1)),
             (Ok(Outcome::Crashed { stderr_tail: String::new() }), ExitCode::from(1)),
             (Err(Usage::UnknownProblem("x".into())), ExitCode::from(2)),
+            (Err(Usage::Ambiguous { query: "x".into(), matches: vec![] }), ExitCode::from(2)),
             (Err(Usage::NoSuite("x".into())), ExitCode::from(2)),
             (Err(Usage::MissingFile("x.js".into())), ExitCode::from(2)),
         ];

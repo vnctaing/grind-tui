@@ -45,13 +45,14 @@ expect watching ~/.grind-tui/two-sum.js
 key c
 expect watching ~/.grind-tui/two-sum.js
 reject var twoSum
+expect edit: grind edit two-sum
 key Y
-expect Copied: nvim
+expect Copied: grind edit two-sum
 reject r run tests
-expect-file clipboard.txt ~ two-sum.js
+expect-file clipboard.txt ~ grind edit two-sum
 snap yank-footer
 key k
-reject Copied: nvim
+reject Copied: grind edit
 expect r run tests
 key l
 reject two-sum.rs

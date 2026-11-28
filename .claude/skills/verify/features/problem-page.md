@@ -15,7 +15,7 @@ Opening a problem shows a single column like `jest --watch`: the top bar, the De
 - `messages` `Copied…`, `Marked solved.`, `Back from vim.` and similar messages replace the help bar (wrapping up to 3 rows), never the Tests body. They clear on the next key or after about 4 seconds.
 - `seed` opening a problem seeds `<slug>.js` with its JavaScript starter.
 - `legacy-state` a `state.json` from the multi-language version (with a `language` field) still loads; the field is dropped on the next save.
-- `yank` `Y` copies `nvim <path>` to the clipboard (`Copied: nvim …` in the footer).
+- `edit-cmd` the top bar ends with `edit: grind edit <slug>` when it fits (else `grind edit <slug>`, else nothing), and `Y` copies `grind edit <slug>` to the clipboard (`Copied: grind edit two-sum` in the footer).
 - `solved` `x` toggles solved (`Marked solved.`); the top bar pill flips between `TODO` and `SOLVED`.
 
 ## How to get to it (user POV)
@@ -32,7 +32,7 @@ Preconditions:
 - **Read only.** `key Enter`, `text zzz`, then `reject zzz` and the file is still the starter.
 - **Focus.** Opening runs the suite; `wait-for passed ~ 15`, then `expect-ansi 48;2;255;42;109m Description` (the run did not take focus) and the help bar starts `r run tests • Tab focus • p desc • o tests • b back • q quit`. `key j` hides `You are given an array`, `key k` brings it back; `key Tab` gives `Tests`, `key Tab` gives `Description` again.
 - **Collapse.** `key p` shows `Description  p to expand`; `key p` restores it. `key o` shows `Tests  o to expand`; `key o` restores it. `key c` changes nothing.
-- **Yank.** `key Y` shows `Copied: nvim` in place of the help bar and `expect-file clipboard.txt ~ two-sum.js`; the next key (`k`) brings the help bar back.
+- **Edit command.** `expect edit: grind edit two-sum` on the top bar. `key Y` shows `Copied: grind edit two-sum` in place of the help bar and `expect-file clipboard.txt ~ grind edit two-sum`; the next key (`k`) brings the help bar back.
 - **No language switch.** `key l` never creates `two-sum.rs`.
 - **Legacy state.** After quit, `reject-file .grind-tui/state.json ~ language` and `expect-file .grind-tui/two-sum.js ~ var twoSum = function(nums, target)`.
 

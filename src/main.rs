@@ -32,6 +32,13 @@ enum Command {
         #[arg(value_name = "PROBLEM", help = "A slug (two-sum) or a path to its .js solution file")]
         problem: String,
     },
+    #[command(about = "Open a problem's solution file in your editor, seeding the starter if it is missing")]
+    Edit {
+        #[arg(value_name = "PROBLEM", required = true, help = "A slug (two-sum), a title (two sum), or a unique part of either")]
+        problem: Vec<String>,
+        #[arg(long, value_name = "CMD", help = "Editor to run instead of $VISUAL, $EDITOR or editors.json")]
+        editor: Option<String>,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -63,8 +70,10 @@ impl From<DifficultyArg> for Difficulty {
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     let dir = state::config_dir();
-    if let Some(Command::Test { problem }) = cli.command {
-        return Ok(test(&problem, &dir));
+    match cli.command {
+        Some(Command::Test { problem }) => return Ok(test(&problem, &dir)),
+        Some(Command::Edit { problem, editor }) => return Ok(edit(&problem.join(" "), editor)),
+        None => {}
     }
     let catalog = Catalog::embedded();
     let open = match cli.problem.as_deref().map(|slug| cli::find_problem(&catalog, slug)).transpose() {
@@ -111,4 +120,24 @@ fn test(problem: &str, dir: &std::path::Path) -> ExitCode {
         eprintln!("{usage}");
     }
     cli::exit_code(&result)
+}
+
+fn edit(query: &str, editor: Option<String>) -> ExitCode {
+    use std::os::unix::process::CommandExt;
+    let catalog = Catalog::embedded();
+    let idx = match cli::find_by_query(&catalog, query) {
+        Ok(idx) => idx,
+        Err(usage) => {
+            eprintln!("{usage}");
+            return ExitCode::from(2);
+        }
+    };
+    let file = tui::seed_solution(&catalog.problems()[idx]);
+    let configured = tui::load_editors().into_iter().find(|ed| !ed.detach).map(|ed| ed.command);
+    let editor = cli::pick_editor(editor, |key| std::env::var(key).ok(), configured);
+    let mut words = editor.split_whitespace();
+    let program = words.next().unwrap_or("nvim");
+    let err = std::process::Command::new(program).args(words).arg(&file).exec();
+    eprintln!("grind: cannot run {program}: {err}");
+    ExitCode::from(127)
 }

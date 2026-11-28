@@ -5,9 +5,10 @@ The maintained list of what a user can do in grind-tui and how to prove each one
 | Feature | File | Canonical scenario |
 | --- | --- | --- |
 | List page: filters, search, open, solved, quit | [list-page.md](list-page.md) | `scenarios/list.scn` |
-| Problem page: Description above Tests, watched path, panels, focus, yank | [problem-page.md](problem-page.md) | `scenarios/problem.scn` |
+| Problem page: Description above Tests, watched path, panels, focus, edit command | [problem-page.md](problem-page.md) | `scenarios/problem.scn` |
 | External editors: blocking, detached, blocked; a save re-runs tests | [external-editors.md](external-editors.md) | `scenarios/editors.scn` |
 | Run tests: opening, a save, or `r` runs the problem's suite in Node, Tests shows pass or the first failure | [run-tests.md](run-tests.md) | `scenarios/run.scn`, `scenarios/run-no-node.scn`, `scenarios/run-on-save.scn` |
+| Follow mode and `grind edit`: a save to any problem's file opens it; `grind edit <problem>` opens the file in your editor | [follow-and-edit.md](follow-and-edit.md) | `scenarios/follow.scn`, `scenarios/grind-edit.scn`, `scenarios/grind-edit-ambiguous.scn`, `scenarios/unknown-problem.scn` |
 
 ## Baseline preconditions
 

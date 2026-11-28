@@ -1,0 +1,7 @@
+# grind edit with an ambiguous query exits 2 without seeding a file or starting an editor (the candidate list is in .audit/proof/grind-edit-cli.txt and cargo test).
+size 140x40
+env EDITOR=edit-stub
+launch edit valid
+expect-exit 2
+reject-file launched.txt
+reject-file .grind-tui/valid-parentheses.js
