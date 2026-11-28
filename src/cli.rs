@@ -1,0 +1,140 @@
+use crate::catalog::Catalog;
+use crate::runner::{Outcome, Report, Suites};
+use std::fmt;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+pub struct Request<'a> {
+    pub slug: String,
+    pub file: PathBuf,
+    pub suite: &'a str,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Usage {
+    UnknownProblem(String),
+    NoSuite(String),
+    MissingFile(PathBuf),
+}
+
+impl fmt::Display for Usage {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Usage::UnknownProblem(slug) => write!(f, "grind: no problem named {slug} in the catalog."),
+            Usage::NoSuite(slug) => write!(f, "grind: {slug} has no offline test suite yet."),
+            Usage::MissingFile(file) => write!(f, "grind: {} does not exist.", file.display()),
+        }
+    }
+}
+
+pub fn resolve<'a>(arg: &str, config_dir: &Path, catalog: &Catalog, suites: &'a Suites) -> Result<Request<'a>, Usage> {
+    let as_path = Path::new(arg);
+    let is_path = as_path.extension().is_some_and(|ext| ext == "js");
+    let (slug, file) = if is_path {
+        let stem = as_path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        (stem, as_path.to_path_buf())
+    } else {
+        (arg.to_string(), config_dir.join(format!("{arg}.js")))
+    };
+    if !catalog.problems().iter().any(|p| p.slug == slug) {
+        return Err(Usage::UnknownProblem(slug));
+    }
+    let suite = suites.get(&slug).ok_or_else(|| Usage::NoSuite(slug.clone()))?;
+    if !file.is_file() {
+        return Err(Usage::MissingFile(file));
+    }
+    Ok(Request { slug, file, suite })
+}
+
+pub fn exit_code(result: &Result<Outcome, Usage>) -> ExitCode {
+    match result {
+        Ok(Outcome::Report(Report::Pass { .. })) => ExitCode::SUCCESS,
+        Ok(_) => ExitCode::from(1),
+        Err(_) => ExitCode::from(2),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::runner::{Failure, Verdict};
+    use crate::state::config_dir;
+    use std::time::Duration;
+
+    fn write_solution(dir: &Path, slug: &str) -> PathBuf {
+        std::fs::create_dir_all(dir).unwrap();
+        let file = dir.join(format!("{slug}.js"));
+        std::fs::write(&file, "var twoSum = () => [0, 1];").unwrap();
+        file
+    }
+
+    fn run(arg: &str) -> Result<(String, PathBuf), Usage> {
+        let suites = Suites::embedded();
+        resolve(arg, &config_dir(), &Catalog::embedded(), &suites).map(|r| {
+            assert!(r.suite.contains(&format!("\"{}\"", r.slug)), "suite belongs to {}", r.slug);
+            (r.slug, r.file)
+        })
+    }
+
+    #[test]
+    fn a_slug_resolves_to_its_file_in_the_config_dir() {
+        let file = write_solution(&config_dir(), "two-sum");
+        assert_eq!(run("two-sum"), Ok(("two-sum".into(), file)));
+    }
+
+    #[test]
+    fn a_path_is_used_as_is_and_its_stem_names_the_problem() {
+        let elsewhere = config_dir().join("work");
+        let file = write_solution(&elsewhere, "two-sum");
+        let arg = file.to_str().unwrap();
+        assert_eq!(run(arg), Ok(("two-sum".into(), file.clone())));
+    }
+
+    #[test]
+    fn a_relative_js_name_is_a_path_not_a_slug() {
+        assert_eq!(run("two-sum.js"), Err(Usage::MissingFile(PathBuf::from("two-sum.js"))));
+    }
+
+    #[test]
+    fn unknown_slugs_and_unknown_stems_are_unknown_problems() {
+        assert_eq!(run("not-a-problem"), Err(Usage::UnknownProblem("not-a-problem".into())));
+        assert_eq!(run("/tmp/scratch.js"), Err(Usage::UnknownProblem("scratch".into())));
+    }
+
+    #[test]
+    fn a_problem_without_a_suite_says_so_before_looking_for_the_file() {
+        assert_eq!(run("group-anagrams"), Err(Usage::NoSuite("group-anagrams".into())));
+    }
+
+    #[test]
+    fn a_slug_with_no_solution_file_is_a_missing_file() {
+        assert_eq!(run("two-sum"), Err(Usage::MissingFile(config_dir().join("two-sum.js"))));
+    }
+
+    #[test]
+    fn only_a_pass_exits_zero_and_usage_errors_exit_two() {
+        let failure = Failure {
+            case: 1,
+            example: true,
+            input: vec![],
+            expected: "[0,1]".into(),
+            verdict: Verdict::Wrong { got: "[0,0]".into() },
+            logs: vec![],
+        };
+        let cases: Vec<(Result<Outcome, Usage>, ExitCode)> = vec![
+            (Ok(Outcome::Report(Report::Pass { total: 3 })), ExitCode::SUCCESS),
+            (Ok(Outcome::Report(Report::Fail { passed: 0, total: 3, failure })), ExitCode::from(1)),
+            (Ok(Outcome::Report(Report::LoadError { message: "SyntaxError".into() })), ExitCode::from(1)),
+            (Ok(Outcome::Killed { after: Duration::from_secs(10) }), ExitCode::from(1)),
+            (Ok(Outcome::NodeMissing), ExitCode::from(1)),
+            (Ok(Outcome::NodeTooOld("v18.0.0".into())), ExitCode::from(1)),
+            (Ok(Outcome::Crashed { stderr_tail: String::new() }), ExitCode::from(1)),
+            (Err(Usage::UnknownProblem("x".into())), ExitCode::from(2)),
+            (Err(Usage::NoSuite("x".into())), ExitCode::from(2)),
+            (Err(Usage::MissingFile("x.js".into())), ExitCode::from(2)),
+        ];
+        for (result, code) in cases {
+            assert_eq!(exit_code(&result), code, "{result:?}");
+        }
+    }
+}

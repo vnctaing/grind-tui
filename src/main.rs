@@ -1,11 +1,14 @@
 mod catalog;
+mod cli;
 mod runner;
 mod state;
 mod tui;
 
 use catalog::{Catalog, Difficulty, ListId};
-use clap::{Parser, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum};
+use runner::Suites;
 use state::AppState;
+use std::process::ExitCode;
 use tui::{App, ListFilter};
 
 #[derive(Parser)]
@@ -15,6 +18,17 @@ struct Cli {
     list: ListArg,
     #[arg(long, value_enum, help = "Only show problems of this difficulty")]
     difficulty: Option<DifficultyArg>,
+    #[command(subcommand)]
+    command: Option<Command>,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    #[command(about = "Run a problem's offline tests and print the result")]
+    Test {
+        #[arg(value_name = "PROBLEM", help = "A slug (two-sum) or a path to its .js solution file")]
+        problem: String,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -43,9 +57,12 @@ impl From<DifficultyArg> for Difficulty {
     }
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     let dir = state::config_dir();
+    if let Some(Command::Test { problem }) = cli.command {
+        return Ok(test(&problem, &dir));
+    }
     let progress = AppState::load(&dir)?;
 
     let mut app = App::new(
@@ -61,5 +78,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         app.progress.last_problem_id = Some(app.catalog.problems()[idx].id);
     }
     app.progress.save(&dir)?;
-    Ok(())
+    Ok(ExitCode::SUCCESS)
+}
+
+fn test(problem: &str, dir: &std::path::Path) -> ExitCode {
+    let suites = Suites::embedded();
+    let result = cli::resolve(problem, dir, &Catalog::embedded(), &suites).map(|request| {
+        let outcome = runner::run(request.suite, &request.file);
+        println!("{}", tui::outcome_text(&outcome, &request.slug));
+        outcome
+    });
+    if let Err(usage) = &result {
+        eprintln!("{usage}");
+    }
+    cli::exit_code(&result)
 }

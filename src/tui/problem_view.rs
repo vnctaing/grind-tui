@@ -224,6 +224,18 @@ fn run_lines(run: &RunState, slug: &str) -> Vec<Line<'static>> {
         }
         RunState::Done(outcome) => outcome,
     };
+    outcome_lines(outcome, slug)
+}
+
+pub(crate) fn outcome_text(outcome: &Outcome, slug: &str) -> String {
+    let lines: Vec<String> = outcome_lines(outcome, slug)
+        .iter()
+        .map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect())
+        .collect();
+    lines.join("\n")
+}
+
+fn outcome_lines(outcome: &Outcome, slug: &str) -> Vec<Line<'static>> {
     let install = "Install Node 20+ (nodejs.org) to run tests.";
     match outcome {
         Outcome::Report(Report::Pass { total }) => vec![tests_line(vec![
@@ -570,6 +582,18 @@ mod tests {
             let tests_row = screen.lines().position(|l| l.contains("Tests  ")).unwrap();
             let examples_row = screen.lines().position(|l| l.contains("Examples")).unwrap();
             assert!(tests_row < examples_row, "{name}: the run block sits above Examples");
+        }
+    }
+
+    #[test]
+    fn the_plain_text_of_a_finished_run_carries_what_the_status_panel_shows() {
+        for (name, state, needles) in run_states() {
+            let RunState::Done(outcome) = state else { continue };
+            let text = outcome_text(&outcome, "two-sum");
+            assert!(text.starts_with("Tests  "), "{name}: {text}");
+            for needle in needles {
+                assert!(text.contains(needle), "{name}: {needle:?} missing\n{text}");
+            }
         }
     }
 

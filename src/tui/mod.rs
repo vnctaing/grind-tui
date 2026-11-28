@@ -8,6 +8,7 @@ mod theme;
 
 pub use app::{App, ListFilter};
 pub use editor::load_editors;
+pub(crate) use problem_view::outcome_text;
 
 use app::{handle_key, Action, Page, RunState};
 use crossterm::{
