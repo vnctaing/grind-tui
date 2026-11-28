@@ -20,7 +20,8 @@ launch
 wait-for 0/167
 key Enter
 wait-for timed out on case 1 ~ 15
-expect Tests  ✗ timed out on case 1 · 16 not run
+expect │✗ timed out on case 1 · 16 not run
+reject Tests  ✗
 reject 0/17 passed
 expect case 1 (example) timed out after 2s
 expect-ansi timed out on case 1 · 16 not run.*\d+(ms|\.\ds) · \d\d:\d\d:\d\d

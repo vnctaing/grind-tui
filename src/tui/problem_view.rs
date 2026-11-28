@@ -174,7 +174,7 @@ pub(crate) fn outcome_text(outcome: &Outcome, slug: &str) -> String {
         .iter()
         .map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect())
         .collect();
-    lines.join("\n")
+    format!("Tests  {}", lines.join("\n"))
 }
 
 fn outcome_lines(outcome: &Outcome, slug: &str) -> Vec<Line<'static>> {
@@ -273,9 +273,7 @@ fn failure_lines(failure: &Failure) -> Vec<Line<'static>> {
 }
 
 fn tests_line(rest: Vec<Span<'static>>) -> Line<'static> {
-    let mut spans = vec![Span::styled("Tests  ", Style::default().fg(t::CYAN).add_modifier(Modifier::BOLD))];
-    spans.extend(rest);
-    Line::from(spans)
+    Line::from(rest)
 }
 
 fn failed(text: String) -> Span<'static> {
@@ -535,8 +533,8 @@ mod tests {
     fn run_states() -> Vec<(&'static str, RunState, Vec<&'static str>)> {
         let (_tx, rx) = std::sync::mpsc::channel();
         vec![
-            ("running", RunState::Running { rx, since: std::time::Instant::now() }, vec!["Tests  running…"]),
-            ("pass", RunState::Done(pass(15)), vec!["Tests  ✓ 15/15 passed  42ms · 14:03:12"]),
+            ("running", RunState::Running { rx, since: std::time::Instant::now() }, vec!["│running…"]),
+            ("pass", RunState::Done(pass(15)), vec!["│✓ 15/15 passed  42ms · 14:03:12"]),
             (
                 "wrong",
                 RunState::Done(fail(
@@ -544,7 +542,7 @@ mod tests {
                     vec!["seen 3".into(), "seen 3".into()],
                 )),
                 vec![
-                    "Tests  ✗ 11/15 passed  42ms · 14:03:12", "case 12", "  first difference at [1]: expected 1, got 0", "nums     = [3,3]",
+                    "│✗ 11/15 passed  42ms · 14:03:12", "case 12", "  first difference at [1]: expected 1, got 0", "nums     = [3,3]",
                     "target   = 6", "expected   [0,1]", "got        [0,0]", "console.log (2 lines)", "  seen 3",
                 ],
             ),
@@ -559,7 +557,7 @@ mod tests {
             (
                 "timeout",
                 RunState::Done(fail(Verdict::TimedOut, vec![])),
-                vec!["Tests  ✗ timed out on case 12 · 11 passed · 3 not run  42ms", "case 12 timed out after 2s"],
+                vec!["│✗ timed out on case 12 · 11 passed · 3 not run  42ms", "case 12 timed out after 2s"],
             ),
             (
                 "load",
@@ -567,7 +565,7 @@ mod tests {
                     message: "SyntaxError: Unexpected token '}' (two-sum.js:9)".into(),
                     timing: TIMING,
                 })),
-                vec!["Tests  could not load two-sum.js  42ms · 14:03:12", "SyntaxError: Unexpected token '}' (two-sum.js:9)"],
+                vec!["│could not load two-sum.js  42ms · 14:03:12", "SyntaxError: Unexpected token '}' (two-sum.js:9)"],
             ),
             ("node-missing", RunState::Done(Outcome::NodeMissing), vec!["Node.js not found on PATH.", "Install Node 20+"]),
             ("node-old", RunState::Done(Outcome::NodeTooOld("v18.19.0".into())), vec!["Node.js v18.19.0 is too old.", "Install Node 20+"]),
@@ -597,6 +595,7 @@ mod tests {
             let text = outcome_text(&outcome, "two-sum");
             assert!(text.starts_with("Tests  "), "{name}: {text}");
             for needle in needles {
+                let needle = needle.trim_start_matches('│');
                 assert!(text.contains(needle), "{name}: {needle:?} missing\n{text}");
             }
         }
@@ -650,7 +649,8 @@ mod tests {
     #[test]
     fn idle_shows_no_run_block() {
         let mut app = app_on("two-sum");
-        assert!(!text(&render(&mut app, 140, 40)).contains("Tests  "));
+        let screen = text(&render(&mut app, 140, 40));
+        assert!(!screen.contains("passed") && !screen.contains("running"), "{screen}");
     }
 
     #[test]

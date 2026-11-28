@@ -25,3 +25,10 @@ case 1 (example) timed out after 2s (infinite loop, or too slow for this input)
   expected   [0,1]
 [exit 1]
 
+
+# after W4 change (Tests prefix only in CLI text)
+$ grind test two-sum
+Tests  ✗ 0/17 passed  129ms · 23:27:21
+case 1 (example)
+  missing 1 · unexpected 0 (order ignored)
+[exit 1]
