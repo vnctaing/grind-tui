@@ -81,7 +81,7 @@ impl ProblemView {
 
     pub fn is_stale(&self) -> bool {
         match (modified(&self.path), self.mtime) {
-            (Some(now), Some(prev)) => now > prev,
+            (Some(now), Some(prev)) => now != prev,
             (Some(_), None) => true,
             (None, _) => false,
         }
