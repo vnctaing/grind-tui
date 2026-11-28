@@ -1,0 +1,27 @@
+# grind test transcript, runner-feedback (a9dbd1b + working tree), HOME=/var/folders/b7/n3kk_12x1ks4vx_l7_7x4ttr0000gn/T/tmp.FV9fxGOjZ0
+
+$ grind test two-sum
+Tests  ✓ 17/17 passed  269ms · 23:15:22
+[exit 0]
+
+$ grind test two-sum
+Tests  ✓ 17/17 passed  1.6s · 23:15:25
+[exit 0]
+
+$ grind test product-of-array-except-self
+Tests  ✗ 15/16 passed  537ms · 23:15:26
+case 16
+  first difference at [300]: expected -1, got 7
+  nums     = [-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1…
+  expected   …,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1…
+  got        …,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,7,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,-1,1,1,…
+[exit 1]
+
+$ grind test two-sum
+Tests  ✗ timed out on case 1 · 16 not run  2.2s · 23:15:28
+case 1 (example) timed out after 2s (infinite loop, or too slow for this input)
+  nums     = [2,7,11,15]
+  target   = 9
+  expected   [0,1]
+[exit 1]
+

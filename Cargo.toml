@@ -21,3 +21,4 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 clap = { version = "4", features = ["derive"] }
 dirs = "5"
+libc = "0.2"
