@@ -7,7 +7,7 @@ The maintained list of what a user can do in grind-tui and how to prove each one
 | List page: filters, search, open, solved, quit | [list-page.md](list-page.md) | `scenarios/list.scn` |
 | Problem page: read-only code panel, panels, focus, sync, yank | [problem-page.md](problem-page.md) | `scenarios/problem.scn` |
 | External editors: blocking reload, detached auto-sync, blocked | [external-editors.md](external-editors.md) | `scenarios/editors.scn` |
-| Run tests: `r` runs the problem's suite in Node, Status shows pass or the first failure | [run-tests.md](run-tests.md) | `scenarios/run.scn`, `scenarios/run-no-node.scn` |
+| Run tests: `r` or a save runs the problem's suite in Node, Status shows pass or the first failure | [run-tests.md](run-tests.md) | `scenarios/run.scn`, `scenarios/run-no-node.scn`, `scenarios/run-on-save.scn` |
 
 ## Baseline preconditions
 

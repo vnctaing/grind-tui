@@ -12,6 +12,7 @@ On a problem page, `r` reloads the solution file from disk and runs the problem'
 - `node-missing` with no `node` on PATH, `Node.js not found on PATH. Install Node 20+ (nodejs.org) to run tests.`
 - `no-suite` a problem without a suite shows `No tests for this problem yet.`
 - `reload` the run uses the file on disk at the moment `r` is pressed, and the Code panel shows that same text.
+- `run-on-save` saving the solution file from any editor reloads it (`Auto-synced from disk.`) and runs the suite with no key press. Saves that land during a run are read once that run ends and trigger exactly one more run. A problem with no suite only syncs and shows no error.
 
 ## How to get to it (user POV)
 
@@ -29,6 +30,7 @@ Preconditions:
 - **Load error.** Write unbalanced braces, `key r`, `wait-for could not load two-sum.js ~ 15`.
 - **Second suite.** `key b j Enter` opens Valid Parentheses, seeded with a correct solution; `key r` shows `✓`.
 - **No suite.** Search `group anag`, `Esc`, `Enter` opens Group Anagrams, a NeetCode-only problem with no suite; `key r` shows `No tests for this problem yet.`
+- **Run on save.** `scenarios/run-on-save.scn`: open Two Sum, then a `write .grind-tui/two-sum.js` step after `launch` (an external save) with a correct solution, `wait-for passed ~ 15` with no `r`; then write `return [0, 0]` and `wait-for ✗ ~ 15`, again with no `r`.
 - **Node missing.** `scenarios/run-no-node.scn`: `no-node` before `launch`, then `key r`.
 
 ## Gotchas
@@ -36,4 +38,5 @@ Preconditions:
 - Every Grind 75 problem has a suite. NeetCode-only problems show the no-suite message.
 - While a run result is showing and Status has focus, Status takes 60% of the column; `Tab` or `o` moves focus away and it shrinks back to 35%.
 - At 80x24 the pass hint and the Node message wrap. Assert on their first words.
+- Any `write` after `launch` now starts a run by itself, so in `run.scn` the following `key r` lands during that run and is ignored. Both scenarios still end on the written file's result.
 - A timeout costs about 2 s per run, and the whole run is killed after 10 s.

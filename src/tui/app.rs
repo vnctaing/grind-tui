@@ -86,10 +86,12 @@ impl ProblemView {
         Ok(())
     }
 
-    pub fn poll_disk(&mut self) {
-        if self.is_stale() && self.reload().is_ok() {
+    pub fn poll_disk(&mut self) -> bool {
+        let reloaded = self.is_stale() && self.reload().is_ok();
+        if reloaded {
             self.message = format!("Auto-synced from {}.", self.detached.as_deref().unwrap_or("disk"));
         }
+        reloaded
     }
 
     pub fn is_stale(&self) -> bool {
@@ -264,6 +266,18 @@ impl App {
         match self.suites.get(&self.catalog.problems()[view.idx].slug) {
             Some(suite) => view.start_run(suite),
             None => view.message = "No tests for this problem yet.".into(),
+        }
+    }
+
+    /// A save during a run is left unread, so the file stays stale and the
+    /// first poll after the run ends reloads it once and runs again.
+    pub fn poll_disk(&mut self) {
+        let Page::Problem(view) = &mut self.page else { return };
+        if matches!(view.run, RunState::Running { .. }) || !view.poll_disk() {
+            return;
+        }
+        if let Some(suite) = self.suites.get(&self.catalog.problems()[view.idx].slug) {
+            view.start_run(suite);
         }
     }
 
@@ -532,8 +546,12 @@ mod tests {
     }
 
     fn touch_later(path: &Path, contents: impl AsRef<[u8]>) {
+        touch_after(path, contents, 60);
+    }
+
+    fn touch_after(path: &Path, contents: impl AsRef<[u8]>, secs: u64) {
         std::fs::write(path, contents).unwrap();
-        let later = SystemTime::now() + std::time::Duration::from_secs(60);
+        let later = SystemTime::now() + std::time::Duration::from_secs(secs);
         std::fs::File::options().write(true).open(path).unwrap().set_modified(later).unwrap();
     }
 
@@ -664,6 +682,63 @@ mod tests {
         drop(tx);
         view(&mut app).poll_run();
         assert!(matches!(view(&mut app).run, RunState::Done(Outcome::Crashed { .. })));
+    }
+
+    fn finish_current_run(app: &mut App, outcome: Outcome) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let RunState::Running { rx: current, .. } = &mut view(app).run else { panic!("not running") };
+        *current = rx;
+        tx.send(outcome).unwrap();
+        view(app).poll_run();
+        app.poll_disk();
+    }
+
+    #[test]
+    fn saving_the_solution_starts_a_run_without_a_key_press() {
+        let mut app = open("two-sum");
+        let path = view(&mut app).path.clone();
+        touch_later(&path, "var twoSum = () => [0, 1];");
+        app.poll_disk();
+        assert_eq!(view(&mut app).code, "var twoSum = () => [0, 1];");
+        assert!(matches!(view(&mut app).run, RunState::Running { .. }));
+    }
+
+    #[test]
+    fn saves_during_a_run_queue_exactly_one_rerun() {
+        let mut app = open("two-sum");
+        let path = view(&mut app).path.clone();
+        app.run_tests();
+        touch_later(&path, "var twoSum = () => [0, 0];");
+        app.poll_disk();
+        touch_after(&path, "var twoSum = () => [1, 0];", 120);
+        app.poll_disk();
+
+        finish_current_run(&mut app, Outcome::NodeMissing);
+        assert!(matches!(view(&mut app).run, RunState::Running { .. }), "a queued save reruns");
+        assert_eq!(view(&mut app).code, "var twoSum = () => [1, 0];");
+
+        finish_current_run(&mut app, Outcome::NodeMissing);
+        assert!(matches!(view(&mut app).run, RunState::Done(Outcome::NodeMissing)), "only one rerun");
+    }
+
+    #[test]
+    fn a_run_with_no_save_during_it_does_not_rerun() {
+        let mut app = open("two-sum");
+        app.run_tests();
+        app.poll_disk();
+        finish_current_run(&mut app, Outcome::NodeMissing);
+        assert!(matches!(view(&mut app).run, RunState::Done(Outcome::NodeMissing)));
+    }
+
+    #[test]
+    fn saving_a_problem_with_no_suite_only_syncs() {
+        let mut app = open("group-anagrams");
+        let path = view(&mut app).path.clone();
+        touch_later(&path, "mine");
+        app.poll_disk();
+        assert_eq!(view(&mut app).code, "mine");
+        assert_eq!(view(&mut app).message, "Auto-synced from disk.");
+        assert!(matches!(view(&mut app).run, RunState::Idle));
     }
 
     #[test]

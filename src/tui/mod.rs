@@ -82,9 +82,7 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
         };
 
         if !event::poll(timeout)? {
-            if let Page::Problem(view) = &mut app.page {
-                view.poll_disk();
-            }
+            app.poll_disk();
             continue;
         }
 
