@@ -355,7 +355,7 @@ mod tests {
     fn view_mut(app: &mut App) -> &mut ProblemView {
         match &mut app.page {
             Page::Problem(view) => view,
-            Page::List => unreachable!(),
+            _ => unreachable!(),
         }
     }
 
@@ -560,7 +560,7 @@ mod tests {
         let bottom = rows(&render(&mut app, 80, 24)).pop().unwrap();
         assert!(bottom.starts_with("r run tests • Tab focus • p desc • o tests • b back • q quit • x solved"), "{bottom:?}");
         let full = rows(&render(&mut app, 200, 24)).pop().unwrap();
-        assert_eq!(full.trim_end(), "r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code");
+        assert_eq!(full.trim_end(), "r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code • 0-9 go to #");
     }
 
     fn live_writer(pid: u32) -> Session {

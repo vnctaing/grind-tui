@@ -1,5 +1,5 @@
 use super::editor::code_file_path;
-use crate::catalog::{Catalog, Difficulty, ListId, Problem};
+use crate::catalog::{Catalog, Difficulty, Index, IndexEntry, ListId, Problem, ProblemId};
 use crate::runner::{self, Outcome, Suites};
 use crate::session::{self, Session};
 use crate::state::AppState;
@@ -169,12 +169,28 @@ pub fn seed_solution(problem: &Problem) -> PathBuf {
     path
 }
 
-pub enum Page { List, Problem(ProblemView) }
+pub struct UnlistedPage {
+    pub entry: IndexEntry,
+    pub message: String,
+}
 
-pub enum Action { Quit, CopyCommand, RunTests, None }
+pub enum Page { List, Problem(ProblemView), Unlisted(UnlistedPage) }
+
+pub enum Action { Quit, CopyCommand, RunTests, OpenLink, None }
+
+/// The "go to #" prompt opened by typing a digit on any page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GoTo {
+    Closed,
+    Typing(String),
+    Missing(u32),
+}
+
+const GOTO_MAX_DIGITS: usize = 6;
 
 pub struct App {
     pub catalog: Catalog,
+    pub index: Index,
     pub suites: Suites,
     pub progress: AppState,
     pub filter: ListFilter,
@@ -184,6 +200,7 @@ pub struct App {
     pub filtered: Vec<usize>,
     pub list_state: ListState,
     pub page: Page,
+    pub goto: GoTo,
     pub session: Session,
 }
 
@@ -196,6 +213,7 @@ impl App {
     ) -> App {
         let mut app = App {
             catalog,
+            index: Index::embedded(),
             suites: Suites::embedded(),
             progress,
             filter,
@@ -205,6 +223,7 @@ impl App {
             filtered: vec![],
             list_state: ListState::default(),
             page: Page::List,
+            goto: GoTo::Closed,
             session: session::load(),
         };
         app.refilter();
@@ -261,6 +280,7 @@ impl App {
         let idx = match &self.page {
             Page::Problem(view) => Some(view.idx),
             Page::List => self.selected(),
+            Page::Unlisted(_) => None,
         };
         let Some(idx) = idx else { return };
         let id = self.catalog.problems()[idx].id;
@@ -292,6 +312,18 @@ impl App {
         }
     }
 
+    pub fn go_to(&mut self, id: ProblemId) {
+        self.goto = GoTo::Closed;
+        if let Some(idx) = self.catalog.position(id) {
+            self.open(idx);
+        } else if let Some(entry) = self.index.get(id) {
+            session::set_problem(None);
+            self.page = Page::Unlisted(UnlistedPage { entry: entry.clone(), message: String::new() });
+        } else {
+            self.goto = GoTo::Missing(id.0);
+        }
+    }
+
     pub fn back_to_list(&mut self) {
         session::set_problem(None);
         self.page = Page::List;
@@ -318,6 +350,9 @@ impl App {
 // ── Help-bar keys ─────────────────────────────────────────────────────────────
 
 pub fn list_keys(app: &App) -> Vec<(&'static str, &'static str)> {
+    if matches!(app.goto, GoTo::Typing(_)) {
+        return vec![("Enter", "open"), ("Esc", "cancel")];
+    }
     if app.searching {
         return vec![("Enter", "apply"), ("Esc", "close")];
     }
@@ -325,6 +360,7 @@ pub fn list_keys(app: &App) -> Vec<(&'static str, &'static str)> {
     clear.into_iter().chain([
         ("Enter", "open"),
         ("/", "search"),
+        ("0-9", "go to #"),
         ("t", app.filter.label()),
         ("x", "solved"),
         ("q", "quit"),
@@ -342,13 +378,67 @@ pub fn problem_keys(app: &App, view: &ProblemView) -> Vec<(&'static str, &'stati
         ("q", "quit"),
         ("x", if app.is_solved(view.idx) { "unsolve" } else { "solved" }),
         ("Y", "copy grind code"),
+        ("0-9", "go to #"),
     ]
 }
 
+pub fn unlisted_keys() -> Vec<(&'static str, &'static str)> {
+    vec![("o", "open in browser"), ("b", "back"), ("q", "quit"), ("0-9", "go to #")]
+}
+
 pub fn handle_key(app: &mut App, key: KeyCode) -> Action {
+    if goto_took_key(app, key) {
+        return Action::None;
+    }
     match app.page {
         Page::List => handle_list_key(app, key),
         Page::Problem(_) => handle_problem_key(app, key),
+        Page::Unlisted(_) => handle_unlisted_key(app, key),
+    }
+}
+
+fn goto_took_key(app: &mut App, key: KeyCode) -> bool {
+    let GoTo::Typing(digits) = &mut app.goto else {
+        app.goto = GoTo::Closed;
+        return match key {
+            KeyCode::Char(c) if c.is_ascii_digit() && !app.searching => {
+                app.goto = GoTo::Typing(c.to_string());
+                true
+            }
+            _ => false,
+        };
+    };
+    match key {
+        KeyCode::Char(c) if c.is_ascii_digit() => {
+            if digits.len() < GOTO_MAX_DIGITS {
+                digits.push(c);
+            }
+        }
+        KeyCode::Backspace => {
+            digits.pop();
+            if digits.is_empty() {
+                app.goto = GoTo::Closed;
+            }
+        }
+        KeyCode::Esc => app.goto = GoTo::Closed,
+        KeyCode::Enter => {
+            let number = digits.parse().expect("the prompt holds 1 to 6 ASCII digits");
+            app.go_to(ProblemId(number));
+        }
+        _ => {}
+    }
+    true
+}
+
+fn handle_unlisted_key(app: &mut App, key: KeyCode) -> Action {
+    if let Page::Unlisted(page) = &mut app.page {
+        page.message.clear();
+    }
+    match key {
+        KeyCode::Char('q') => Action::Quit,
+        KeyCode::Char('b') => { app.back_to_list(); Action::None }
+        KeyCode::Char('o') => Action::OpenLink,
+        _ => Action::None,
     }
 }
 
@@ -556,7 +646,7 @@ mod tests {
     fn view(app: &mut App) -> &mut ProblemView {
         match &mut app.page {
             Page::Problem(view) => view,
-            Page::List => panic!("not on a problem page"),
+            _ => panic!("not on a problem page"),
         }
     }
 
@@ -799,7 +889,7 @@ mod tests {
     fn open_slug(app: &App) -> Option<&str> {
         match &app.page {
             Page::Problem(view) => Some(app.catalog.problems()[view.idx].slug.as_str()),
-            Page::List => None,
+            _ => None,
         }
     }
 
@@ -856,5 +946,120 @@ mod tests {
     fn opening_a_problem_without_a_suite_says_so() {
         let mut app = open_from_list("group anagrams");
         assert!(matches!(view(&mut app).run, RunState::NoTests));
+    }
+
+    fn type_number(app: &mut App, digits: &str) {
+        press(app, digits);
+        handle_key(app, KeyCode::Enter);
+    }
+
+    fn unlisted_page(app: &App) -> Option<&UnlistedPage> {
+        match &app.page {
+            Page::Unlisted(page) => Some(page),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn typing_a_number_on_the_list_opens_that_problem() {
+        let mut app = app();
+        press(&mut app, "1");
+        assert_eq!(app.goto, GoTo::Typing("1".into()));
+        assert_eq!(open_slug(&app), None);
+        handle_key(&mut app, KeyCode::Enter);
+        assert_eq!(open_slug(&app), Some("two-sum"));
+        assert_eq!(app.goto, GoTo::Closed);
+    }
+
+    #[test]
+    fn more_digits_append_and_backspace_edits_the_number() {
+        let mut app = app();
+        press(&mut app, "429");
+        handle_key(&mut app, KeyCode::Backspace);
+        assert_eq!(app.goto, GoTo::Typing("42".into()));
+        handle_key(&mut app, KeyCode::Enter);
+        assert_eq!(open_slug(&app), Some("trapping-rain-water"));
+    }
+
+    #[test]
+    fn esc_or_erasing_every_digit_cancels_without_moving() {
+        let mut app = app();
+        press(&mut app, "20");
+        handle_key(&mut app, KeyCode::Esc);
+        assert_eq!(app.goto, GoTo::Closed);
+        press(&mut app, "2");
+        handle_key(&mut app, KeyCode::Backspace);
+        assert_eq!(app.goto, GoTo::Closed);
+        assert_eq!(open_slug(&app), None);
+        assert_eq!(app.selected(), Some(0));
+    }
+
+    #[test]
+    fn keys_other_than_digits_do_nothing_while_typing_a_number() {
+        let mut app = app();
+        press(&mut app, "1qxbt/");
+        assert_eq!(app.goto, GoTo::Typing("1".into()));
+        assert!(!app.searching);
+        assert!(app.progress.solved.is_empty());
+        assert!(matches!(handle_key(&mut app, KeyCode::Char('q')), Action::None));
+    }
+
+    #[test]
+    fn digits_typed_into_search_stay_in_the_search() {
+        let mut app = app();
+        press(&mut app, "/42");
+        assert_eq!(app.query, "42");
+        assert_eq!(app.goto, GoTo::Closed);
+    }
+
+    #[test]
+    fn a_number_works_from_a_problem_page_too() {
+        let mut app = open("two-sum");
+        type_number(&mut app, "20");
+        assert_eq!(open_slug(&app), Some("valid-parentheses"));
+        assert_eq!(session::load().problem.as_deref(), Some("valid-parentheses"));
+    }
+
+    #[test]
+    fn a_number_outside_grind_opens_its_unlisted_page_and_clears_the_session_problem() {
+        let mut app = open("two-sum");
+        session::set_problem(Some("two-sum"));
+        type_number(&mut app, "6");
+        let page = unlisted_page(&app).expect("unlisted page");
+        assert_eq!(page.entry.title, "Zigzag Conversion");
+        assert_eq!(session::load().problem, None);
+        assert!(matches!(handle_key(&mut app, KeyCode::Char('o')), Action::OpenLink));
+        press(&mut app, "b");
+        assert!(matches!(app.page, Page::List));
+    }
+
+    #[test]
+    fn a_number_from_the_unlisted_page_goes_on_to_the_next_problem() {
+        let mut app = app();
+        type_number(&mut app, "6");
+        type_number(&mut app, "1");
+        assert_eq!(open_slug(&app), Some("two-sum"));
+    }
+
+    #[test]
+    fn an_unknown_number_says_so_and_the_next_key_works_as_usual() {
+        let mut app = app();
+        type_number(&mut app, "99999");
+        assert_eq!(app.goto, GoTo::Missing(99999));
+        assert_eq!(open_slug(&app), None);
+        press(&mut app, "j");
+        assert_eq!(app.goto, GoTo::Closed);
+        assert_eq!(app.selected(), Some(app.filtered[1]));
+        type_number(&mut app, "0");
+        assert_eq!(app.goto, GoTo::Missing(0));
+        type_number(&mut app, "1");
+        assert_eq!(open_slug(&app), Some("two-sum"));
+    }
+
+    #[test]
+    fn a_number_is_capped_at_six_digits() {
+        let mut app = app();
+        press(&mut app, "12345678");
+        assert_eq!(app.goto, GoTo::Typing("123456".into()));
     }
 }

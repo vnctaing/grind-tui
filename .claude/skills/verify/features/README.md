@@ -7,6 +7,7 @@ The maintained list of what a user can do in grind-tui and how to prove each one
 | List page: filters, search, open, solved, quit | [list-page.md](list-page.md) | `scenarios/list.scn` |
 | Problem page: banner, Description above Tests, watched path, panels, focus, `Y` copies `grind code` | [problem-page.md](problem-page.md) | `scenarios/problem.scn` |
 | Run tests: opening, a save, or `r` runs the problem's suite in Node, Tests shows pass or the first failure | [run-tests.md](run-tests.md) | `scenarios/run.scn`, `scenarios/run-no-node.scn`, `scenarios/run-on-save.scn` |
+| Go to #: digits on any board page open a prompt; Enter opens that LeetCode number (grind page, a small page for problems outside grind, or "No problem #N in grind"); `o` on the small page calls the `open` stub | [list-page.md](list-page.md) | `scenarios/goto.scn` |
 | Board session: one `grind` at a time, stale claims are free, the `grind code` banner, the open problem in `session.json` | [board-session.md](board-session.md) | `scenarios/read-banner.scn`, `scenarios/read-writer.scn`, `scenarios/read-refuse.scn`, `scenarios/read-stale.scn`, `scenarios/unknown-problem.scn` |
 
 ## Baseline preconditions

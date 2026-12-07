@@ -33,6 +33,7 @@ STUBS = {
         for name in ("code", "cursor")
     },
     "edit-stub": 'echo "edit-stub $*" >> "$HOME/launched.txt"\nexit "${EDIT_STUB_STATUS:-0}"\n',
+    "open": 'echo "open $*" >> "$HOME/launched.txt"\n',
 }
 
 

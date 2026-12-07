@@ -1,4 +1,5 @@
-use super::app::{list_keys, App, ListFilter};
+use super::app::{list_keys, App, GoTo, ListFilter};
+use super::goto_view::goto_line;
 use super::theme::{self, t};
 use crate::catalog::ListId;
 use ratatui::{
@@ -80,7 +81,9 @@ fn draw_tabs(f: &mut Frame, area: Rect, app: &App) {
 }
 
 fn draw_search(f: &mut Frame, area: Rect, app: &App) {
-    let (border, title) = if app.searching {
+    let (border, title) = if matches!(app.goto, GoTo::Typing(_)) {
+        (t::CYAN, theme::pill("go to #", t::BG, t::CYAN))
+    } else if app.searching {
         (t::CYAN, theme::pill("search", t::BG, t::CYAN))
     } else {
         (
@@ -97,7 +100,9 @@ fn draw_search(f: &mut Frame, area: Rect, app: &App) {
         .border_style(Style::default().fg(border))
         .style(Style::default().bg(t::BG))
         .title(Line::from(title));
-    let line = if app.searching {
+    let line = if let Some(line) = goto_line(&app.goto) {
+        line
+    } else if app.searching {
         Line::from(vec![
             Span::styled("/ ", Style::default().fg(t::CYAN).add_modifier(Modifier::BOLD)),
             Span::styled(app.query.clone(), Style::default().fg(t::FG)),

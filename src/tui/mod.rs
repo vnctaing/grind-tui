@@ -1,5 +1,6 @@
 mod app;
 mod editor;
+mod goto_view;
 mod list_view;
 mod markdown;
 mod problem_view;
@@ -29,6 +30,10 @@ fn draw(f: &mut Frame, app: &mut App) {
     match &app.page {
         Page::List => draw_list_page(f, app),
         Page::Problem(view) => draw_problem_page(f, app, view),
+        Page::Unlisted(page) => goto_view::draw_unlisted_page(f, page),
+    }
+    if !matches!(app.page, Page::List) {
+        goto_view::draw_goto_footer(f, &app.goto);
     }
 }
 
@@ -83,6 +88,7 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
                     Action::Quit => return Ok(()),
                     Action::CopyCommand => copy_command(app),
                     Action::RunTests => app.run_tests(),
+                    Action::OpenLink => open_link(app),
                 }
             }
             _ => {}
@@ -108,4 +114,16 @@ fn copy_command(app: &mut App) {
         Ok(_) => format!("Copied: {cmd}"),
         Err(_) => format!("Copy failed. Command: {cmd}"),
     };
+}
+
+fn open_link(app: &mut App) {
+    let Page::Unlisted(page) = &mut app.page else { return };
+    let url = page.entry.url();
+    let opened = std::process::Command::new("open")
+        .arg(&url)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success());
+    page.message = if opened { format!("Opened {url}") } else { format!("Could not open a browser. Link: {url}") };
 }

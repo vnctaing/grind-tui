@@ -1,6 +1,10 @@
+mod index;
+
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
+
+pub use index::{Index, IndexEntry};
 
 pub const CATALOG_JSON: &str = include_str!("../../data/catalog.json");
 
@@ -134,6 +138,10 @@ impl Catalog {
 
     pub fn in_list(&self, idx: usize, id: ListId) -> bool {
         self.list(id).contains(&idx)
+    }
+
+    pub fn position(&self, id: ProblemId) -> Option<usize> {
+        self.problems.iter().position(|p| p.id == id)
     }
 }
 

@@ -1,0 +1,57 @@
+size 140x40
+launch
+wait-for 167 problems
+key 1
+expect go to # 1
+snap list-prompt-1
+key Enter
+wait-for two-sum.js
+expect Two Sum
+snap list-1-two-sum
+key 4 2 9
+expect go to # 429
+key BSpace
+expect go to # 42
+snap problem-prompt-42
+key Enter
+wait-for trapping-rain-water.js
+expect Trapping Rain Water
+snap problem-42-trapping-rain-water
+key 6
+key Enter
+wait-for Zigzag Conversion
+expect Not in Grind 75 / NeetCode 150
+expect https://leetcode.com/problems/zigzag-conversion/
+reject TODO
+expect-file .grind-tui/session.json
+reject-file .grind-tui/session.json ~ trapping-rain-water
+snap index-6-zigzag
+key o
+wait-for Opened https://leetcode.com/problems/zigzag-conversion/
+expect-file launched.txt ~ open https://leetcode.com/problems/zigzag-conversion/
+snap index-open
+key 1 5 6
+key Enter
+wait-for Binary Tree Upside Down
+expect PREMIUM
+snap index-156-premium
+key b
+wait-for 167 problems
+key 9 9 9 9 9
+key Enter
+expect No problem #99999 in grind
+snap list-99999-missing
+key Esc
+key 2 0
+key Esc
+reject go to # 20
+expect 167 problems
+key 2 0
+key Enter
+wait-for valid-parentheses.js
+key 7 7 7 7 7
+key Enter
+expect No problem #77777 in grind
+snap problem-77777-missing
+key q
+expect-exit 0
