@@ -22,6 +22,9 @@ pub struct WritePeer {
     pub pid: u32,
     pub editor: String,
     pub swap: Swap,
+    /// The problem the editor shows; it lags `problem` while a Restart editor waits to be quit.
+    #[serde(default)]
+    pub open: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -66,6 +69,21 @@ impl fmt::Display for Busy {
     }
 }
 
+#[derive(Debug)]
+pub enum Refused {
+    Busy(Busy),
+    Io(std::io::Error),
+}
+
+impl fmt::Display for Refused {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Refused::Busy(busy) => busy.fmt(f),
+            Refused::Io(e) => write!(f, "grind: cannot record the session in ~/.grind-tui/session.json: {e}"),
+        }
+    }
+}
+
 /// Holds one side of the session; dropping it frees that side. Releasing the
 /// read side also clears `problem`, because only the board chooses it.
 #[derive(Debug)]
@@ -90,7 +108,7 @@ impl Drop for Guard {
     }
 }
 
-pub fn claim_read() -> Result<Guard, Busy> {
+pub fn claim_read() -> Result<Guard, Refused> {
     claim(&config_dir(), Side::Read, |s, pid| {
         if let Some(holder) = s.read.as_ref().filter(|p| p.pid != pid) {
             return Err(Busy { side: Side::Read, pid: holder.pid });
@@ -100,14 +118,13 @@ pub fn claim_read() -> Result<Guard, Busy> {
     })
 }
 
-#[cfg_attr(not(test), expect(dead_code, reason = "grind code claims the write side with this"))]
-pub fn claim_write(editor: &str) -> Result<Guard, Busy> {
+pub fn claim_write(editor: &str) -> Result<Guard, Refused> {
     let dir = config_dir();
     claim(&dir, Side::Write, |s, pid| {
         if let Some(holder) = s.write.as_ref().filter(|p| p.pid != pid) {
             return Err(Busy { side: Side::Write, pid: holder.pid });
         }
-        s.write = Some(WritePeer { pid, editor: editor.into(), swap: Swap::for_editor(editor, &dir) });
+        s.write = Some(WritePeer { pid, editor: editor.into(), swap: Swap::for_editor(editor, &dir), open: None });
         Ok(())
     })
 }
@@ -121,24 +138,43 @@ pub fn set_problem(slug: Option<&str>) {
     update(&config_dir(), |s| s.problem = slug.map(str::to_owned)).ok();
 }
 
-fn claim(dir: &Path, side: Side, take: impl FnOnce(&mut Session, u32) -> Result<(), Busy>) -> Result<Guard, Busy> {
+/// Records the problem this process's editor has open, for the board's banner.
+pub fn set_open(slug: Option<&str>) {
+    let me = std::process::id();
+    update(&config_dir(), |s| {
+        if let Some(write) = s.write.as_mut().filter(|w| w.pid == me) {
+            write.open = slug.map(str::to_owned);
+        }
+    })
+    .ok();
+}
+
+fn claim(dir: &Path, side: Side, take: impl FnOnce(&mut Session, u32) -> Result<(), Busy>) -> Result<Guard, Refused> {
     let mut outcome = Ok(());
-    update(dir, |s| outcome = take(s, std::process::id())).ok();
-    outcome.map(|()| Guard { dir: dir.into(), side })
+    update(dir, |s| outcome = take(s, std::process::id())).map_err(Refused::Io)?;
+    outcome.map(|()| Guard { dir: dir.into(), side }).map_err(Refused::Busy)
 }
 
 fn load_in(dir: &Path) -> Session {
-    let mut session: Session = std::fs::read(dir.join(FILE))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default();
+    read_live(dir).unwrap_or_default()
+}
+
+/// A missing file is an empty session; an unreadable one is an error, so no
+/// writer replaces it with a session that forgot a live peer.
+fn read_live(dir: &Path) -> std::io::Result<Session> {
+    let mut session: Session = match std::fs::read(dir.join(FILE)) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, format!("it is not valid ({e}); delete it if no grind is running")))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Session::default(),
+        Err(e) => return Err(e),
+    };
     if session.read.as_ref().is_some_and(|p| !alive(p.pid)) {
         session.read = None;
     }
     if session.write.as_ref().is_some_and(|p| !alive(p.pid)) {
         session.write = None;
     }
-    session
+    Ok(session)
 }
 
 const FILE: &str = "session.json";
@@ -152,7 +188,7 @@ fn update(dir: &Path, change: impl FnOnce(&mut Session)) -> std::io::Result<()> 
     if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
         return Err(std::io::Error::last_os_error());
     }
-    let mut session = load_in(dir);
+    let mut session = read_live(dir)?;
     change(&mut session);
     write_atomically(&dir.join(FILE), &serde_json::to_vec_pretty(&session)?)
 }
@@ -216,7 +252,7 @@ mod tests {
     fn held_by(pid: u32) -> Session {
         Session {
             read: Some(Peer { pid }),
-            write: Some(WritePeer { pid, editor: "vim".into(), swap: Swap::Restart }),
+            write: Some(WritePeer { pid, editor: "vim".into(), swap: Swap::Restart, open: None }),
             problem: Some("two-sum".into()),
         }
     }
@@ -237,7 +273,7 @@ mod tests {
         let other = Sleeper::start();
         seed(&dir, &Session { read: Some(Peer { pid: other.pid() }), ..Session::default() });
 
-        let busy = claim_read().unwrap_err();
+        let Refused::Busy(busy) = claim_read().unwrap_err() else { panic!("not busy") };
         assert_eq!(busy, Busy { side: Side::Read, pid: other.pid() });
         assert_eq!(busy.to_string(), "grind is already open in another pane.");
         assert_eq!(on_disk(&dir).read, Some(Peer { pid: other.pid() }));
@@ -251,7 +287,7 @@ mod tests {
         let dir = config_dir();
         let other = Sleeper::start();
         seed(&dir, &held_by(other.pid()));
-        let busy = claim_write("nvim").unwrap_err();
+        let Refused::Busy(busy) = claim_write("nvim").unwrap_err() else { panic!("not busy") };
         assert_eq!(busy, Busy { side: Side::Write, pid: other.pid() });
         assert_eq!(busy.to_string(), "grind code is already open in another pane.");
     }
@@ -270,7 +306,7 @@ mod tests {
             on_disk(&dir),
             Session {
                 read: Some(Peer { pid: me }),
-                write: Some(WritePeer { pid: me, editor: "code --wait".into(), swap: Swap::Cli { program: "code -r".into() } }),
+                write: Some(WritePeer { pid: me, editor: "code --wait".into(), swap: Swap::Cli { program: "code -r".into() }, open: None }),
                 problem: Some("two-sum".into()),
             }
         );
@@ -297,13 +333,50 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_or_corrupt_file_is_an_empty_session() {
-        let dir = config_dir();
-        assert_eq!(load(), Session::default());
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(FILE), "{\"read\": {\"pi").unwrap();
+    fn a_missing_file_is_an_empty_session_that_can_be_claimed() {
         assert_eq!(load(), Session::default());
         assert!(claim_read().is_ok());
+    }
+
+    #[test]
+    fn a_corrupt_file_is_never_overwritten_so_a_live_board_is_never_forgotten() {
+        let dir = config_dir();
+        std::fs::create_dir_all(&dir).unwrap();
+        let corrupt = "{\"read\": {\"pi";
+        std::fs::write(dir.join(FILE), corrupt).unwrap();
+        assert_eq!(load(), Session::default());
+
+        set_problem(Some("two-sum"));
+        let refused = claim_read().unwrap_err();
+        assert!(refused.to_string().contains("session.json"), "{refused}");
+        assert!(claim_write("nvim").is_err());
+        assert_eq!(std::fs::read_to_string(dir.join(FILE)).unwrap(), corrupt);
+    }
+
+    #[test]
+    fn an_unwritable_config_dir_refuses_the_claim_instead_of_running_unclaimed() {
+        let dir = config_dir();
+        std::fs::create_dir_all(dir.parent().unwrap()).unwrap();
+        std::fs::write(&dir, "a file where the directory should be").unwrap();
+        let refused = claim_read().unwrap_err();
+        assert!(matches!(refused, Refused::Io(_)), "{refused}");
+        assert!(refused.to_string().contains("session.json"), "{refused}");
+        assert!(claim_write("nvim").is_err());
+    }
+
+    #[test]
+    fn the_editor_records_which_problem_it_has_open_and_an_old_file_reads_as_none() {
+        let dir = config_dir();
+        let _write = claim_write("vim").unwrap();
+        assert_eq!(load().write.unwrap().open, None);
+        set_open(Some("two-sum"));
+        assert_eq!(on_disk(&dir).write.unwrap().open.as_deref(), Some("two-sum"));
+        set_open(None);
+        assert_eq!(load().write.unwrap().open, None);
+
+        let me = std::process::id();
+        std::fs::write(dir.join(FILE), format!(r#"{{"read":null,"write":{{"pid":{me},"editor":"vim","swap":"Restart"}},"problem":null}}"#)).unwrap();
+        assert_eq!(load().write, Some(WritePeer { pid: me, editor: "vim".into(), swap: Swap::Restart, open: None }));
     }
 
     #[test]

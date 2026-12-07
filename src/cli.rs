@@ -56,14 +56,12 @@ struct EditorDef {
 }
 
 /// The first terminal editor listed in ~/.grind-tui/editors.json, if any.
-#[cfg_attr(not(test), expect(dead_code, reason = "grind code picks its editor with this and pick_editor"))]
 pub fn configured_editor(config_dir: &Path) -> Option<String> {
     let json = std::fs::read_to_string(config_dir.join("editors.json")).ok()?;
     let editors: Vec<EditorDef> = serde_json::from_str(&json).ok()?;
     editors.into_iter().find(|ed| !ed.detach).map(|ed| ed.command)
 }
 
-#[cfg_attr(not(test), expect(dead_code, reason = "grind code picks its editor with this and configured_editor"))]
 pub fn pick_editor(flag: Option<String>, var: impl Fn(&str) -> Option<String>, configured: Option<String>) -> String {
     let set = |v: Option<String>| v.filter(|v| !v.trim().is_empty());
     set(flag)
