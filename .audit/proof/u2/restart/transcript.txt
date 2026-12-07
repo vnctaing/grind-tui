@@ -1,0 +1,195 @@
+### pane g:0.0 = grind code (EDITOR=stub-editor), started before any board
+=== 1 code-waiting (pane g:0.0)
+Waiting for grind…
+### pane g:0.1 = grind (the board)
+=== 2 board-list (pane g:0.1)
+ ░▒▓ LEETNET ▓▒░                                                                      ──────────────── 0/167
+
+  All  •  Grind 75  •  NeetCode 150                                                             167 problems
+ ╭ search ─────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │/ search by title or id                                                                                  │
+ ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ╭ problems ───────────────────────────────────────────────────────────────────────────────────────────────╮
+ │     #     Title                                                                              Difficulty │
+ │▌    1  ·  Two Sum                                                                        GN  Easy      █│
+ │    20  ·  Valid Parentheses                                                              GN  Easy      █│
+ │    21  ·  Merge Two Sorted Lists                                                         GN  Easy      █│
+ │   121  ·  Best Time to Buy and Sell Stock                                                GN  Easy      █│
+ │   125  ·  Valid Palindrome                                                               GN  Easy      █│
+ │   226  ·  Invert Binary Tree                                                             GN  Easy      █│
+ │   242  ·  Valid Anagram                                                                  GN  Easy      █│
+ │   704  ·  Binary Search                                                                  GN  Easy      █│
+ │   733  ·  Flood Fill                                                                     G   Easy      ┆│
+ │    53  ·  Maximum Subarray                                                               GN  Medium    ┆│
+ │   235  ·  Lowest Common Ancestor of a Binary Search Tree                                 GN  Medium    ┆│
+ │    57  ·  Insert Interval                                                                GN  Medium    ┆│
+ │   542  ·  01 Matrix                                                                      G   Medium    ┆│
+ │   973  ·  K Closest Points to Origin                                                     GN  Medium    ┆│
+ │   110  ·  Balanced Binary Tree                                                           GN  Easy      ┆│
+ │   141  ·  Linked List Cycle                                                              GN  Easy      ┆│
+ │   232  ·  Implement Queue using Stacks                                                   G   Easy      ┆│
+ │   278  ·  First Bad Version                                                              G   Easy      ┆│
+ │   383  ·  Ransom Note                                                                    G   Easy      ┆│
+ │     3  ·  Longest Substring Without Repeating Characters                                 GN  Medium    ┆│
+ │    15  ·  3Sum                                                                           GN  Medium    ┆│
+ │   102  ·  Binary Tree Level Order Traversal                                              GN  Medium    ┆│
+ │   133  ·  Clone Graph                                                                    GN  Medium    ┆│
+ │   150  ·  Evaluate Reverse Polish Notation                                               GN  Medium    ┆│
+ │   207  ·  Course Schedule                                                                GN  Medium    ┆│
+ │   208  ·  Implement Trie (Prefix Tree)                                                   GN  Medium    ┆│
+ │   322  ·  Coin Change                                                                    GN  Medium    ┆│
+ │   238  ·  Product of Array Except Self                                                   GN  Medium    ┆│
+ │    70  ·  Climbing Stairs                                                                GN  Easy      ┆│
+ │   409  ·  Longest Palindrome                                                             G   Easy      ┆│
+ │   155  ·  Min Stack                                                                      GN  Medium    ┆│
+ │   206  ·  Reverse Linked List                                                            GN  Easy      ┆│
+ │    98  ·  Validate Binary Search Tree                                                    GN  Medium    ┆│
+ │   200  ·  Number of Islands                                                              GN  Medium    ┆│
+ │   994  ·  Rotting Oranges                                                                GN  Medium    ┆│
+ │    33  ·  Search in Rotated Sorted Array                                                 GN  Medium    ┆│
+ │    39  ·  Combination Sum                                                                GN  Medium    ┆│
+ │    46  ·  Permutations                                                                   GN  Medium    ┆│
+ │    56  ·  Merge Intervals                                                                GN  Medium    ┆│
+ │   236  ·  Lowest Common Ancestor of a Binary Tree                                        G   Medium    ┆│
+ ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open • / search • t All • x solved • q quit • j/k move
+=== 3 code-pick (pane g:0.0)
+Waiting for grind…
+Pick a problem in grind
+### board: open two-sum (search, Enter)
+=== 4 board-two-sum (pane g:0.1)
+ 1  Two Sum  Easy   TODO
+✎ writing two-sum in stub-editor
+╭ Description ────────────────────────────────────────────────────────────────────────────────────── p hide ╮
+│You are given an array of integers nums and an integer target, return indices of the two numbers such that │
+│they add up to target.                                                                                     │
+│                                                                                                           │
+│You may assume that each input would have exactly one solution, and you may not use the same element twice.│
+│                                                                                                           │
+│You can return the answer in any order.                                                                    │
+│                                                                                                           │
+│ Example 1:                                                                                                │
+│                                                                                                           │
+││ Input: nums = [2,7,11,15], target = 9                                                                    │
+││ Output: [0,1]                                                                                            │
+││ Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].                                           │
+│                                                                                                           │
+│ Example 2:                                                                                                │
+│                                                                                                           │
+││ Input: nums = [3,2,4], target = 6                                                                        │
+││ Output: [1,2]                                                                                            │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭ Tests ───────────────────────────────────────────────────────── watching ~/.grind-tui/two-sum.js · o hide ╮
+│✗ 0/17 passed  48ms · 14:52:14                                                                             │
+│case 1 (example)                                                                                           │
+│  nums     = [2,7,11,15]                                                                                   │
+│  target   = 9                                                                                             │
+│  expected   [0,1]                                                                                         │
+│  got        undefined                                                                                     │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code
+=== 5 code-two-sum (pane g:0.0)
+Waiting for grind…
+Pick a problem in grind
+stub-editor has two-sum.js open. Press Enter to quit.
+### board: b, then open valid-parentheses
+=== 6 board-valid-parentheses (pane g:0.1)
+ 20  Valid Parentheses  Easy   TODO
+✎ writing valid-parentheses in stub-editor
+╭ Description ────────────────────────────────────────────────────────────────────────────────────── p hide ╮
+│Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input    │
+│string is valid.                                                                                           │
+│                                                                                                           │
+│An input string is valid if:                                                                               │
+│                                                                                                           │
+│• Open brackets must be closed by the same type of brackets.                                               │
+│• Open brackets must be closed in the correct order.                                                       │
+│• Every close bracket has a corresponding open bracket of the same type.                                   │
+│                                                                                                           │
+│ Example 1:                                                                                                │
+│                                                                                                           │
+│Input: s = "()"                                                                                            │
+│                                                                                                           │
+│Output: true                                                                                               │
+│                                                                                                           │
+│ Example 2:                                                                                                │
+│                                                                                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭ Tests ─────────────────────────────────────────────── watching ~/.grind-tui/valid-parentheses.js · o hide ╮
+│✗ 0/18 passed  48ms · 14:52:17                                                                             │
+│case 1 (example)                                                                                           │
+│  s        = "()"                                                                                          │
+│  expected   true                                                                                          │
+│  got        undefined                                                                                     │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code
+=== 7 code-still-two-sum (pane g:0.0)
+Waiting for grind…
+Pick a problem in grind
+stub-editor has two-sum.js open. Press Enter to quit.
+### stub editor: Enter (user quits it)
+=== 8 code-reopened (pane g:0.0)
+Waiting for grind…
+Pick a problem in grind
+stub-editor has two-sum.js open. Press Enter to quit.
+
+stub-editor has valid-parentheses.js open. Press Enter to quit.
+### stub editor: Enter again, board still on valid-parentheses
+=== 9 code-exits (pane g:0.0)
+Waiting for grind…
+Pick a problem in grind
+stub-editor has two-sum.js open. Press Enter to quit.
+
+stub-editor has valid-parentheses.js open. Press Enter to quit.
+
+[grind code exited 0]
+### session.json after grind code exited:
+{
+  "read": {
+    "pid": 11165
+  },
+  "write": null,
+  "problem": "valid-parentheses"
+}
+### nvim socket left behind: 0

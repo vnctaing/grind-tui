@@ -6,6 +6,7 @@ mod problem_view;
 mod theme;
 
 pub use app::{App, ListFilter};
+pub(crate) use app::seed_solution;
 pub(crate) use problem_view::outcome_text;
 
 use app::{handle_key, Action, Page, RunState};

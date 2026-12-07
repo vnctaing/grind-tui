@@ -1,0 +1,50 @@
+var isValid = function(s) {
+  const pair = { ')': '(', ']': '[', '}': '{' };
+  const stack = [];
+  for (const c of s) {
+    if (pair[c]) { if (stack.pop() !== pair[c]) return false; } else stack.push(c);
+  }
+  return stack.length === 0;
+};
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~/.grind-tui/valid-parentheses.js                                                           1,1            All
+"~/.grind-tui/valid-parentheses.js" 8L, 240B written

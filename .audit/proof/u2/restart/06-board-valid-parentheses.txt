@@ -1,0 +1,50 @@
+ 20  Valid Parentheses  Easy   TODO
+✎ writing valid-parentheses in stub-editor
+╭ Description ────────────────────────────────────────────────────────────────────────────────────── p hide ╮
+│Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input    │
+│string is valid.                                                                                           │
+│                                                                                                           │
+│An input string is valid if:                                                                               │
+│                                                                                                           │
+│• Open brackets must be closed by the same type of brackets.                                               │
+│• Open brackets must be closed in the correct order.                                                       │
+│• Every close bracket has a corresponding open bracket of the same type.                                   │
+│                                                                                                           │
+│ Example 1:                                                                                                │
+│                                                                                                           │
+│Input: s = "()"                                                                                            │
+│                                                                                                           │
+│Output: true                                                                                               │
+│                                                                                                           │
+│ Example 2:                                                                                                │
+│                                                                                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭ Tests ─────────────────────────────────────────────── watching ~/.grind-tui/valid-parentheses.js · o hide ╮
+│✗ 0/18 passed  48ms · 14:52:17                                                                             │
+│case 1 (example)                                                                                           │
+│  s        = "()"                                                                                          │
+│  expected   true                                                                                          │
+│  got        undefined                                                                                     │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code

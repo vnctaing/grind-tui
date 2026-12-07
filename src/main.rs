@@ -1,5 +1,6 @@
 mod catalog;
 mod cli;
+mod code;
 mod runner;
 mod session;
 mod state;
@@ -33,6 +34,8 @@ enum Command {
         #[arg(value_name = "PROBLEM", help = "A slug (two-sum) or a path to its .js solution file")]
         problem: String,
     },
+    #[command(about = "Edit the problem open in grind, following it as grind moves ($VISUAL, $EDITOR, editors.json, else nvim)")]
+    Code,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -66,6 +69,10 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let dir = state::config_dir();
     match cli.command {
         Some(Command::Test { problem }) => return Ok(test(&problem, &dir)),
+        Some(Command::Code) => {
+            let editor = cli::pick_editor(None, |var| std::env::var(var).ok(), cli::configured_editor(&dir));
+            return Ok(code::run(&editor));
+        }
         None => {}
     }
     let catalog = Catalog::embedded();

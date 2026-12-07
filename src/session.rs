@@ -100,7 +100,6 @@ pub fn claim_read() -> Result<Guard, Busy> {
     })
 }
 
-#[cfg_attr(not(test), expect(dead_code, reason = "grind code claims the write side with this"))]
 pub fn claim_write(editor: &str) -> Result<Guard, Busy> {
     let dir = config_dir();
     claim(&dir, Side::Write, |s, pid| {

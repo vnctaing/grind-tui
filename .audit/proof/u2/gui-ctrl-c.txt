@@ -1,0 +1,18 @@
+=== code pane after board opened two-sum, then valid-parentheses
+Waiting for grind…
+Pick a problem in grind
+Editing /var/folders/b7/n3kk_12x1ks4vx_l7_7x4ttr0000gn/T//grind-u2-home-D0XA/.grind-tui/two-sum.js i
+n code. Ctrl-C to stop.
+=== launched.txt (calls to the code CLI)
+code -r $HOME/.grind-tui/two-sum.js
+code -r $HOME/.grind-tui/valid-parentheses.js
+=== session.json write side while running
+{'pid': 11324, 'editor': 'code', 'swap': {'Cli': {'program': 'code -r'}}}
+=== after Ctrl-C in the code pane
+Waiting for grind…
+Pick a problem in grind
+Editing /var/folders/b7/n3kk_12x1ks4vx_l7_7x4ttr0000gn/T//grind-u2-home-D0XA/.grind-tui/two-sum.js i
+n code. Ctrl-C to stop.
+^C[grind code exited 0]
+=== session.json write side after Ctrl-C
+None
