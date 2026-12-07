@@ -1,0 +1,29 @@
+{
+  "slug": "group-anagrams",
+  "kind": "function",
+  "entry": "groupAnagrams",
+  "inputs": ["strs"],
+  "params": null,
+  "output": "json",
+  "check": "unordered-deep",
+  "cases": [
+    {"in":[["eat","tea","tan","ate","nat","bat"]],"out":[["bat"],["nat","tan"],["ate","eat","tea"]],"example":true},
+    {"in":[[""]],"out":[[""]],"example":true},
+    {"in":[["a"]],"out":[["a"]],"example":true},
+    {"in":[["a","a"]],"out":[["a","a"]]},
+    {"in":[["","","a"]],"out":[["",""],["a"]]},
+    {"in":[["ab","ba","ab","ba"]],"out":[["ab","ba","ab","ba"]]},
+    {"in":[["abc","def","ghi"]],"out":[["abc"],["def"],["ghi"]]},
+    {"in":[["abc","cba","bca","abd","dba"]],"out":[["abc","cba","bca"],["abd","dba"]]},
+    {"in":[["zz","zy","yz","zz"]],"out":[["zz","zz"],["zy","yz"]]},
+    {"in":[["bob","obb","bbo","boo","oob"]],"out":[["bob","obb","bbo"],["boo","oob"]]},
+    {"in":[["aaa","aa","a","aaaa"]],"out":[["aaa"],["aa"],["a"],["aaaa"]]},
+    {"in":[["listen","silent","enlist","google","gogole","cat","act","tac","dog"]],"out":[["listen","silent","enlist"],["google","gogole"],["cat","act","tac"],["dog"]]},
+    {"in":[["x","y","z","x","y","z"]],"out":[["x","x"],["y","y"],["z","z"]]},
+    {"in":[["abcdefghij","jihgfedcba","aaaaaaaaaa"]],"out":[["abcdefghij","jihgfedcba"],["aaaaaaaaaa"]]},
+    {"in":[["","",""]],"out":[["","",""]]},
+    {"in":[["c","b","a","cba","abc","bca"]],"out":[["c"],["b"],["a"],["cba","abc","bca"]]},
+    {"in":[["abc","c","b","c","cc","aaa","b","ca","c","ba","cb","cb","ba","cac","ca","b","a","a","b","bc","baa","c","a","aa","c","ac","cc","c","acb","ca","bab","b","a","ba","acb","c","aa","a","b","bcc","ac","a","c","ab","bb","aaa","bc","c","c","ca","bc","c","abc","bca","baa","bcc","bc","c","bc","bb","cc","b","abb","c","aac","a","a","ccc","cbc","bba","a","bbb","a","ca","bb","ba","abb","bb","aab","b","ab","ab","ac","b","cbc","a","bbb","c","c","c","aca","aa","ccb","cb","a","a","ab","bc","b","bcc","cbc","cc","bca","c","b","aca","cb","ccc","bb","c","ba","aac","bcc","c","aca","c","bb","c","bc","a","aa","c","aca","bcc","bc","bac","bbb","c","a","cc","cba","a","c","b","cac","b","bca","cb","c","ca","caa","ab","aac","cc","bb","ba","cbc","baa","acb","aab"]],"out":[["abc","acb","acb","abc","bca","bca","bac","cba","bca","acb"],["c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c","c"],["b","b","b","b","b","b","b","b","b","b","b","b","b"],["cc","cc","cc","cc","cc","cc"],["aaa","aaa"],["ca","ca","ac","ca","ac","ca","ca","ac","ca"],["ba","ba","ba","ab","ba","ab","ab","ab","ba","ab","ba"],["cb","cb","bc","bc","bc","bc","bc","cb","bc","cb","bc","bc","cb"],["cac","cac"],["a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a"],["baa","baa","aab","baa","aab"],["aa","aa","aa","aa"],["bab","abb","bba","abb"],["bcc","bcc","cbc","cbc","ccb","bcc","cbc","bcc","bcc","cbc"],["bb","bb","bb","bb","bb","bb","bb"],["aac","aca","aca","aac","aca","aca","caa","aac"],["ccc","ccc"],["bbb","bbb","bbb"]]},
+    {"in":[["xyx","xxzzz","yx","zyyxz","zz","xz","zzz","zzzy","zxx","zyyyy","yy","yyzzz","zyyy","xxyy","yzyz","yxxyz","xz","xyyy","xzyy","xzy","yzxx","xxzx","zxxy","xz","yzzy","zzxy","xy","yxzy","xyzzy","zzzzy","yz","yzyz","xzy","zx","xzyz","yx","xyyyx","zx","xzyy","yyxyz"]],"out":[["xyx"],["xxzzz"],["yx","xy","yx"],["zyyxz","xyzzy"],["zz"],["xz","xz","xz","zx","zx"],["zzz"],["zzzy"],["zxx"],["zyyyy"],["yy"],["yyzzz"],["zyyy"],["xxyy"],["yzyz","yzzy","yzyz"],["yxxyz"],["xyyy"],["xzyy","yxzy","xzyy"],["xzy","xzy"],["yzxx","zxxy"],["xxzx"],["zzxy","xzyz"],["zzzzy"],["yz"],["xyyyx"],["yyxyz"]]}
+  ]
+}

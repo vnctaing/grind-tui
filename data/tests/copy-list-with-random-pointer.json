@@ -1,0 +1,14 @@
+{
+  "slug": "copy-list-with-random-pointer",
+  "kind": "function",
+  "entry": "copyRandomList",
+  "inputs": ["head"],
+  "params": [{"graph":0}],
+  "output": "graph",
+  "check": "exact",
+  "cases": [
+    {"in":[[[7,null],[13,0],[11,4],[10,2],[1,0]]],"out":[[7,null],[13,0],[11,4],[10,2],[1,0]],"example":true},
+    {"in":[[[1,1],[2,1]]],"out":[[1,1],[2,1]],"example":true},
+    {"in":[[[3,null],[3,0],[3,null]]],"out":[[3,null],[3,0],[3,null]],"example":true}
+  ]
+}

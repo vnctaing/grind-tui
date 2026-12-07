@@ -1,0 +1,24 @@
+{
+  "slug": "design-add-and-search-words-data-structure",
+  "kind": "design",
+  "entry": "WordDictionary",
+  "check": "exact",
+  "cases": [
+    {"in":[["WordDictionary","addWord","addWord","addWord","search","search","search","search"],[[],["bad"],["dad"],["mad"],["pad"],["bad"],[".ad"],["b.."]]],"out":[null,null,null,null,false,true,true,true],"example":true},
+    {"in":[["WordDictionary","search"],[[],["a"]]],"out":[null,false]},
+    {"in":[["WordDictionary","addWord","search","search","search","search"],[[],["a"],["a"],["."],["b"],[".."]]],"out":[null,null,true,true,false,false]},
+    {"in":[["WordDictionary","addWord","addWord","search","search"],[[],["a"],["a"],["a"],["."]]],"out":[null,null,null,true,true]},
+    {"in":[["WordDictionary","addWord","search","search","search","search","search"],[[],["ab"],["a"],["a."],[".b"],[".."],["..."]]],"out":[null,null,false,true,true,true,false]},
+    {"in":[["WordDictionary","addWord","search","search","search"],[[],["bad"],["bads"],["bad"],["ba"]]],"out":[null,null,false,true,false]},
+    {"in":[["WordDictionary","addWord","addWord","addWord","search","search","search","search"],[[],["dog"],["dot"],["dig"],[".o."],["d.g"],["d.."],["do"]]],"out":[null,null,null,null,true,true,true,false]},
+    {"in":[["WordDictionary","addWord","search","search","search","search","search","search"],[[],["zzz"],[".z."],["z.z"],["zz."],["z.."],["zzz"],["zzzz"]]],"out":[null,null,true,true,true,true,true,false]},
+    {"in":[["WordDictionary","addWord","addWord","search","search","search"],[[],["a"],["b"],["."],["c"],[".."]]],"out":[null,null,null,true,false,false]},
+    {"in":[["WordDictionary","search","addWord","search","search","search"],[[],["."],["x"],["."],["x"],["y"]]],"out":[null,false,null,true,true,false]},
+    {"in":[["WordDictionary","addWord","addWord","search","search","search","search"],[[],["ab"],["cd"],["c."],["c.d"],[".b"],["cb"]]],"out":[null,null,null,true,false,true,false]},
+    {"in":[["WordDictionary","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","addWord","search","search","search","search"],[[],["aaax"],["bhdd"],["cogx"],["dvjd"],["ecmx"],["fjpd"],["gqsx"],["hxvd"],["ieyx"],["jlbd"],["ksex"],["lzhd"],["mgkx"],["nnnd"],["ouqx"],["pbtd"],["qiwx"],["rpzd"],["swcx"],["tdfd"],["ukix"],["vrld"],["wyox"],["xfrd"],["ymux"],["ztxd"],["aaax"],["bhdd"],["cogx"],["dvjd"],["ecmx"],["fjpd"],["gqsx"],["hxvd"],["ieyx"],["jlbd"],["ksex"],["lzhd"],["mgkx"],["nnnd"],["fjpd"],[".jpd"],["n..d"],["zzzz"]]],"out":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,true,true,true,false]},
+    {"in":[["WordDictionary","addWord","search","search","search"],[[],["abcdefghijklmnopqrstuvwxy"],["abcdefghijklmnopqrstuvwxy"],["abcdefghijklmnopqrstuvwx."],["abcdefghijklmnopqrstuvwxz"]]],"out":[null,null,true,true,false]},
+    {"in":[["WordDictionary","addWord","addWord","search","search","search","search"],[[],["hello"],["help"],["hel."],["he.."],["hel.o"],["help."]]],"out":[null,null,null,true,true,true,false]},
+    {"in":[["WordDictionary","addWord","addWord","addWord","search","search","search"],[[],["a"],["b"],["c"],["."],[".."],["d"]]],"out":[null,null,null,null,true,false,false]},
+    {"in":[["WordDictionary","addWord","search","search","search","search"],[[],["word"],["w..d"],["word"],["wor"],["wo.."]]],"out":[null,null,true,true,false,true]}
+  ]
+}

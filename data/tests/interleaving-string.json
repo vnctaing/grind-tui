@@ -1,0 +1,26 @@
+{
+  "slug": "interleaving-string",
+  "kind": "function",
+  "entry": "isInterleave",
+  "inputs": ["s1","s2","s3"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["aabcc","dbbca","aadbbcbcac"],"out":true,"example":true},
+    {"in":["aabcc","dbbca","aadbbbaccc"],"out":false,"example":true},
+    {"in":["","",""],"out":true,"example":true},
+    {"in":["","a","a"],"out":true},
+    {"in":["a","","b"],"out":false},
+    {"in":["a","b","ab"],"out":true},
+    {"in":["a","b","ba"],"out":true},
+    {"in":["ab","cd","acbd"],"out":true},
+    {"in":["ab","cd","abdc"],"out":false},
+    {"in":["aa","ab","aaba"],"out":true},
+    {"in":["ab","ab","abba"],"out":false},
+    {"in":["a","aa","aaa"],"out":true},
+    {"in":["ab","bc","bbcab"],"out":false},
+    {"in":["ababaabbbbaaaabbaaababaabbabbabaabbbaaaabbbabaabaa","babbbaaababbbbabbbaaaaaaabbabbbaaabbabbaabbaaabb","ababbbbaabaaabaabbbbbbbbaaababbaaaabbaaaaaabababaabbbaabbbababaababbaabbbaabbbbaaaaaaabbbbbabaabaa"],"out":true},
+    {"in":["ababaabbbbaaaabbaaababaabbabbabaabbbaaaabbbabaabaa","babbbaaababbbbabbbaaaaaaabbabbbaaabbabbaabbaaabb","ababbbbaabaaabaabbbbbbbbaaababbaaaabbaaabaabababaabbbaabbbababaababbaabbbaabbbbaaaaaaabbbbbabaabaa"],"out":false}
+  ]
+}

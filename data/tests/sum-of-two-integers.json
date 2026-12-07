@@ -1,0 +1,27 @@
+{
+  "slug": "sum-of-two-integers",
+  "kind": "function",
+  "entry": "getSum",
+  "inputs": ["a","b"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[1,2],"out":3,"example":true},
+    {"in":[2,3],"out":5,"example":true},
+    {"in":[0,0],"out":0},
+    {"in":[0,-1],"out":-1},
+    {"in":[-1,-1],"out":-2},
+    {"in":[1000,-1000],"out":0},
+    {"in":[-1000,-1000],"out":-2000},
+    {"in":[1,-1],"out":0},
+    {"in":[-1,1],"out":0},
+    {"in":[1000,1000],"out":2000},
+    {"in":[7,-3],"out":4},
+    {"in":[-1,2],"out":1},
+    {"in":[0,1000],"out":1000},
+    {"in":[1,1],"out":2},
+    {"in":[-2,-3],"out":-5},
+    {"in":[512,-256],"out":256}
+  ]
+}

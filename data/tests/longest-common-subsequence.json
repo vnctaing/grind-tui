@@ -1,0 +1,28 @@
+{
+  "slug": "longest-common-subsequence",
+  "kind": "function",
+  "entry": "longestCommonSubsequence",
+  "inputs": ["text1","text2"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["abcde","ace"],"out":3,"example":true},
+    {"in":["abc","abc"],"out":3,"example":true},
+    {"in":["abc","def"],"out":0,"example":true},
+    {"in":["a","a"],"out":1},
+    {"in":["a","b"],"out":0},
+    {"in":["a","aaaa"],"out":1},
+    {"in":["ab","ba"],"out":1},
+    {"in":["aaaa","aa"],"out":2},
+    {"in":["abc","cba"],"out":1},
+    {"in":["horse","ros"],"out":2},
+    {"in":["abcba","abcbcba"],"out":5},
+    {"in":["zzz","zz"],"out":2},
+    {"in":["abcdef","fedcba"],"out":1},
+    {"in":["oxcpqrsvwf","shmtzaijfo"],"out":2},
+    {"in":["abcdefghij","jihgfedcba"],"out":1},
+    {"in":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"out":697},
+    {"in":["saguoacwwmeuuyocmciueuyaewocqmgiwgyqmeoqucgoawkyueiamsuauuaqgyyowaswswiaoiumciuocsicoauukoacwggeosyoosqcuyaoqeaycaqusecmagcyaqcmkaoezkokgqkigoookagqomaikkqygwgemaooiackkccyeeqoawagksagwukgugeukqccwquiaokecmkeoowwemycuamqweeeucgkgcoyigsgaeawykoyiuxqaqmuciowwqoioyauiauiescggygsqcmkoqcugkgsigkkgiikkmwkyykwgqmumkcsggweugmomamwyaowwmqosgaycwaewggccqkiecseaeoxmekqwewemwaisiykgaaiogqqswoiagyayqaycsckeokqgqsqswacaoicyigysmoceseicweskwwickcimgymewumcagoauyemgyscquaigaqucuqwqoyqmgqqkwiqgysymweikwammeyseqawqsesqgskskgyyyoaockswsigmcosakqmusgmcgaycqioicsossywyigkwegcyimkkkkmiicwugscqywyiiaaqwaswskoiwwqwce","kcegcmyqwycyemqikeoqckcomkkegwamaccgoekaugyquceyugqiyaguiqesyeaosowemssiodkaoiycgwsoewuegsymiagsyyogcasqgckoqchukmqeyimaokueugkouyskyksyagqsiesuseywcuqiqaomaqswwwcmwwqicumcaqyukuwmekuueosgawgqaoymmwqeyeugmkmuouaugocwwuqoceuioweqiycqwwsekwqaaassiiuusgwamyuiwqwucwecmcueooykgksqsscsgiimqyicigcyaoiqwywsyemmouickeaaciaowicioyeemagoqgsosaawqwesogesuqamsumqqikuiyskekgmwmkewuqeemkikqiwysiaiyakekiqkcokmoewasqwgswymoowccceawnuigciywksaeygsawuqgkoiqgicioweqkaeaawyaqqikgugwgcigsgccamaqammssgmquyeqssgyousqkmoamsemcwsseseywiwgqimigmiyoucogocgqcswmigwgewcewogyamiqgewjqymmuemoeeqmewiyssiuouykycakyusgewgiaoyaw"],"out":250}
+  ]
+}

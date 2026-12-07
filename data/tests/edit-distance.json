@@ -1,0 +1,28 @@
+{
+  "slug": "edit-distance",
+  "kind": "function",
+  "entry": "minDistance",
+  "inputs": ["word1","word2"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["horse","ros"],"out":3,"example":true},
+    {"in":["intention","execution"],"out":5,"example":true},
+    {"in":["",""],"out":0},
+    {"in":["","abc"],"out":3},
+    {"in":["abc",""],"out":3},
+    {"in":["a","a"],"out":0},
+    {"in":["a","b"],"out":1},
+    {"in":["abc","abc"],"out":0},
+    {"in":["abc","abcd"],"out":1},
+    {"in":["xabc","abc"],"out":1},
+    {"in":["ab","ba"],"out":2},
+    {"in":["kitten","sitting"],"out":3},
+    {"in":["abcdef","azced"],"out":3},
+    {"in":["aaaa","bbbb"],"out":4},
+    {"in":["zoologicoarchaeologist","zoo"],"out":19},
+    {"in":["caddbbbccbcdcababcccadaddaddbcbcacbbabcbbdcbcacadbdabbabcadbadbaabcdbdccdbbcdbdbcbbababcaaaacdbacccaacadcabbdabcaabdcabcdbbccbcdaabddbbadbddabbddcaabdcdaacaadabaaadaaabcdcbadaccddcabbcdbcbcbdcaaaddcbb","cbdbdabbbaabcbbcaaacbaadbdaaddacddcdcabcddbbcdcaacbbccdddccdbbbadcabcdccdacabdbbdaacbdbdddbdbcbadaddaaacdccacdabdbbaaaabccdbdbccbdadccddbadbadcaaacbbbdddcdddaacaabcabdcdccbacabadba"],"out":104},
+    {"in":["abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij","jihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcbajihgfedcba"],"out":242}
+  ]
+}

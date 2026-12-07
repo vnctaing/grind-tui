@@ -1,0 +1,28 @@
+{
+  "slug": "distinct-subsequences",
+  "kind": "function",
+  "entry": "numDistinct",
+  "inputs": ["s","t"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["rabbbit","rabbit"],"out":3,"example":true},
+    {"in":["babgbag","bag"],"out":5,"example":true},
+    {"in":["a","a"],"out":1},
+    {"in":["a","b"],"out":0},
+    {"in":["ab","ba"],"out":0},
+    {"in":["aaaaa","aa"],"out":10},
+    {"in":["abc","abc"],"out":1},
+    {"in":["bbb","b"],"out":3},
+    {"in":["abc","abcd"],"out":0},
+    {"in":["Aa","a"],"out":1},
+    {"in":["abcabc","abc"],"out":4},
+    {"in":["cabc","ab"],"out":1},
+    {"in":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaa"],"out":155117520},
+    {"in":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","a"],"out":1000},
+    {"in":["xxyy","xy"],"out":4},
+    {"in":["babababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa","aba"],"out":20833250},
+    {"in":["aaaaacabaacbbccbabbcbbaaccabbabcbbbcbaacbcbabccccaababbbcacccbababababcabccbacccbbacabcbbaacccaccabbacabbbcabbabcabbaabbabbbbccbbcbabaccccacccacababccbacacbcbccbacaaacbccbccaaabacccaabcccbcbacbababcabcabcbcbbbcacaccbcacbccccaacaaaacbacaabaaacbcacbbabcaacccbbbaabccbbcbbcacaccaaccccccaccbbababcccbbababbacbbbcccbacbaabbbcbbbacacbbbcaaaaacaaababaabccaccacabbaacbabcccabaacbaaabbbaabbbcaabcbacababaacbcbcabacaacccbbabbbccccbacbabacacabcbbbbbbaabacbaabcaaaaababaabacbccccccbaccbccbccccbccbbaaaabcbcabbccbcaabaabccabbcbbbacbacacbcabacababaacaccbbcabaaabbccaabaccacbcaabbcbbbbcaccccaccacaacabbbacacbaaccbacaccbbbaacabaaacbbacacbbcbccbbabbcccacacabaabcbabaacacbabababcabbbccbccacbabcbbbcbbcacbacbbcbbcaabbbcbabcacaabbcbccaacabbbabbbbbbcaaabaaacbbacbccbababacbbbabaccbaacaaccbcaabcaaaababacabcbccbccaaccccbbcbababaaaacbaacacaabcabaabbaaccaabcbcccbacbccccabccaababcbcbccbcabbbccccbcbacccbabbcabbbcacbbaabaaacbbaabcbcabaacbbaacacccbabcbaaacacbaabccbacaaacbccbbcbbabccacbaccbbabccacbcacaaaaacaaccaaccacabacbabcc","abc"],"out":6145973}
+  ]
+}

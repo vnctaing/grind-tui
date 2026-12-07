@@ -1,0 +1,29 @@
+{
+  "slug": "regular-expression-matching",
+  "kind": "function",
+  "entry": "isMatch",
+  "inputs": ["s","p"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["aa","a"],"out":false,"example":true},
+    {"in":["aa","a*"],"out":true,"example":true},
+    {"in":["ab",".*"],"out":true,"example":true},
+    {"in":["a","a"],"out":true},
+    {"in":["a","b"],"out":false},
+    {"in":["a",".*"],"out":true},
+    {"in":["a","a*"],"out":true},
+    {"in":["a","."],"out":true},
+    {"in":["ab","a*b"],"out":true},
+    {"in":["aab","c*a*b"],"out":true},
+    {"in":["mississippi","mis*is*p*."],"out":false},
+    {"in":["aaa","a*a"],"out":true},
+    {"in":["aaa","ab*a*c*a"],"out":true},
+    {"in":["bbbba",".*a*a"],"out":true},
+    {"in":["abc","a.c"],"out":true},
+    {"in":["abcd","d*"],"out":false},
+    {"in":["aaaaaaaaaaaaaaaaaaaa","a*"],"out":true},
+    {"in":["aaaaaaaaaaaaaaaaaaab","a*a*a*a*c"],"out":false}
+  ]
+}

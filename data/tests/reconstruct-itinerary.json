@@ -1,0 +1,23 @@
+{
+  "slug": "reconstruct-itinerary",
+  "kind": "function",
+  "entry": "findItinerary",
+  "inputs": ["tickets"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[[["MUC","LHR"],["JFK","MUC"],["SFO","SJC"],["LHR","SFO"]]],"out":["JFK","MUC","LHR","SFO","SJC"],"example":true},
+    {"in":[[["JFK","SFO"],["JFK","ATL"],["SFO","ATL"],["ATL","JFK"],["ATL","SFO"]]],"out":["JFK","ATL","JFK","SFO","ATL","SFO"],"example":true},
+    {"in":[[["JFK","A"]]],"out":["JFK","A"]},
+    {"in":[[["JFK","A"],["A","JFK"]]],"out":["JFK","A","JFK"]},
+    {"in":[[["JFK","KUL"],["JFK","NRT"],["NRT","JFK"]]],"out":["JFK","NRT","JFK","KUL"]},
+    {"in":[[["JFK","A"],["JFK","A"],["A","JFK"]]],"out":["JFK","A","JFK","A"]},
+    {"in":[[["JFK","ZZZ"],["JFK","AAA"],["AAA","JFK"]]],"out":["JFK","AAA","JFK","ZZZ"]},
+    {"in":[[["JFK","B"],["B","C"],["C","D"]]],"out":["JFK","B","C","D"]},
+    {"in":[[["JFK","B"],["B","JFK"],["JFK","C"],["C","JFK"]]],"out":["JFK","B","JFK","C","JFK"]},
+    {"in":[[["JFK","AAA"],["AAA","BBB"],["BBB","AAA"],["AAA","JFK"]]],"out":["JFK","AAA","BBB","AAA","JFK"]},
+    {"in":[[["DDD","CCC"],["JFK","BBB"],["AAA","DDD"],["BBB","DDD"],["CCC","JFK"],["AAA","CCC"],["DDD","BBB"],["JFK","AAA"],["JFK","DDD"],["BBB","JFK"],["JFK","BBB"],["CCC","DDD"],["JFK","AAA"],["BBB","JFK"],["DDD","JFK"]]],"out":["JFK","AAA","CCC","DDD","BBB","DDD","CCC","JFK","AAA","DDD","JFK","BBB","JFK","BBB","JFK","DDD"]},
+    {"in":[[["JFK","LAX"],["LAX","BOS"],["ORD","ATL"],["ORD","LAX"],["LAX","BOS"],["ATL","MIA"],["JFK","MIA"],["LAX","BOS"],["MIA","SFO"],["SEA","MIA"],["SEA","JFK"],["ATL","BOS"],["SFO","JFK"],["LAX","ORD"],["LAX","ATL"],["SEA","MIA"],["JFK","ORD"],["LAX","SFO"],["ATL","SFO"],["SEA","LAX"],["ATL","LAX"],["MIA","ATL"],["ORD","LAX"],["BOS","ATL"],["BOS","SEA"],["ORD","SEA"],["LAX","ORD"],["SFO","BOS"],["ATL","LAX"],["SFO","BOS"],["SFO","BOS"],["MIA","BOS"],["BOS","ATL"],["LAX","JFK"],["ATL","LAX"],["ATL","JFK"],["ORD","BOS"],["LAX","SEA"],["SFO","LAX"],["ATL","SFO"],["MIA","JFK"],["LAX","SFO"],["BOS","SFO"],["BOS","SFO"],["SFO","ATL"],["ORD","SEA"],["MIA","BOS"],["ATL","BOS"],["SFO","JFK"],["SEA","ATL"],["JFK","SFO"],["SFO","MIA"],["ATL","ORD"],["SEA","ORD"],["LAX","ORD"],["BOS","ORD"],["SFO","ATL"],["SFO","ATL"],["ORD","ATL"],["MIA","LAX"],["BOS","MIA"],["JFK","ATL"],["ORD","BOS"],["ATL","MIA"],["MIA","SEA"],["ATL","BOS"],["JFK","SEA"],["SFO","ATL"],["SFO","JFK"],["SEA","SFO"],["BOS","ORD"],["BOS","LAX"],["JFK","ATL"],["JFK","ATL"],["LAX","SFO"],["JFK","LAX"],["MIA","ATL"],["LAX","BOS"],["LAX","ORD"],["BOS","ATL"],["SEA","JFK"],["ATL","MIA"],["SFO","JFK"],["BOS","SFO"],["BOS","JFK"],["SFO","ATL"],["ATL","SEA"],["SFO","ORD"],["ATL","SEA"],["JFK","LAX"],["BOS","SFO"],["ORD","SFO"],["JFK","ORD"],["ATL","JFK"],["JFK","SFO"],["BOS","LAX"],["ORD","LAX"],["ORD","BOS"],["ATL","SFO"],["BOS","JFK"]]],"out":["JFK","ATL","BOS","ATL","BOS","ATL","BOS","ATL","JFK","ATL","JFK","ATL","LAX","ATL","LAX","BOS","JFK","LAX","BOS","JFK","LAX","BOS","LAX","BOS","LAX","JFK","LAX","ORD","ATL","LAX","ORD","ATL","MIA","ATL","MIA","ATL","MIA","BOS","MIA","BOS","ORD","BOS","ORD","BOS","SEA","ATL","ORD","BOS","SFO","ATL","SEA","JFK","MIA","JFK","ORD","LAX","ORD","LAX","ORD","LAX","SEA","JFK","ORD","SEA","LAX","SFO","ATL","SEA","MIA","LAX","SFO","ATL","SFO","ATL","SFO","ATL","SFO","BOS","SFO","BOS","SFO","BOS","SFO","JFK","SEA","MIA","SEA","ORD","SEA","SFO","JFK","SFO","JFK","SFO","LAX","SFO","MIA","SFO","ORD","SFO","JFK"]}
+  ]
+}

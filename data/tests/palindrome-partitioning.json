@@ -1,0 +1,28 @@
+{
+  "slug": "palindrome-partitioning",
+  "kind": "function",
+  "entry": "partition",
+  "inputs": ["s"],
+  "params": null,
+  "output": "json",
+  "check": "unordered-deep",
+  "cases": [
+    {"in":["aab"],"out":[["a","a","b"],["aa","b"]],"example":true},
+    {"in":["a"],"out":[["a"]],"example":true},
+    {"in":["ab"],"out":[["a","b"]]},
+    {"in":["aa"],"out":[["a","a"],["aa"]]},
+    {"in":["aaa"],"out":[["a","a","a"],["a","aa"],["aa","a"],["aaa"]]},
+    {"in":["abc"],"out":[["a","b","c"]]},
+    {"in":["aba"],"out":[["a","b","a"],["aba"]]},
+    {"in":["abba"],"out":[["a","b","b","a"],["a","bb","a"],["abba"]]},
+    {"in":["racecar"],"out":[["r","a","c","e","c","a","r"],["r","a","cec","a","r"],["r","aceca","r"],["racecar"]]},
+    {"in":["abcba"],"out":[["a","b","c","b","a"],["a","bcb","a"],["abcba"]]},
+    {"in":["abcdefghijklmnop"],"out":[["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p"]]},
+    {"in":["aabbaa"],"out":[["a","a","b","b","a","a"],["a","a","b","b","aa"],["a","a","bb","a","a"],["a","a","bb","aa"],["a","abba","a"],["aa","b","b","a","a"],["aa","b","b","aa"],["aa","bb","a","a"],["aa","bb","aa"],["aabbaa"]]},
+    {"in":["abacaba"],"out":[["a","b","a","c","a","b","a"],["a","b","a","c","aba"],["a","b","aca","b","a"],["a","bacab","a"],["aba","c","a","b","a"],["aba","c","aba"],["abacaba"]]},
+    {"in":["aaab"],"out":[["a","a","a","b"],["a","aa","b"],["aa","a","b"],["aaa","b"]]},
+    {"in":["xyzzyx"],"out":[["x","y","z","z","y","x"],["x","y","zz","y","x"],["x","yzzy","x"],["xyzzyx"]]},
+    {"in":["aaaaaa"],"out":[["a","a","a","a","a","a"],["a","a","a","a","aa"],["a","a","a","aa","a"],["a","a","a","aaa"],["a","a","aa","a","a"],["a","a","aa","aa"],["a","a","aaa","a"],["a","a","aaaa"],["a","aa","a","a","a"],["a","aa","a","aa"],["a","aa","aa","a"],["a","aa","aaa"],["a","aaa","a","a"],["a","aaa","aa"],["a","aaaa","a"],["a","aaaaa"],["aa","a","a","a","a"],["aa","a","a","aa"],["aa","a","aa","a"],["aa","a","aaa"],["aa","aa","a","a"],["aa","aa","aa"],["aa","aaa","a"],["aa","aaaa"],["aaa","a","a","a"],["aaa","a","aa"],["aaa","aa","a"],["aaa","aaa"],["aaaa","a","a"],["aaaa","aa"],["aaaaa","a"],["aaaaaa"]]},
+    {"in":["abbbbba"],"out":[["a","b","b","b","b","b","a"],["a","b","b","b","bb","a"],["a","b","b","bb","b","a"],["a","b","b","bbb","a"],["a","b","bb","b","b","a"],["a","b","bb","bb","a"],["a","b","bbb","b","a"],["a","b","bbbb","a"],["a","bb","b","b","b","a"],["a","bb","b","bb","a"],["a","bb","bb","b","a"],["a","bb","bbb","a"],["a","bbb","b","b","a"],["a","bbb","bb","a"],["a","bbbb","b","a"],["a","bbbbb","a"],["abbbbba"]]}
+  ]
+}

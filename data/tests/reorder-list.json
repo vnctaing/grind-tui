@@ -1,0 +1,13 @@
+{
+  "slug": "reorder-list",
+  "kind": "function",
+  "entry": "reorderList",
+  "inputs": ["head"],
+  "params": [{"list":0}],
+  "output": {"arg":0},
+  "check": "exact",
+  "cases": [
+    {"in":[[1,2,3,4]],"out":[1,4,2,3],"example":true},
+    {"in":[[1,2,3,4,5]],"out":[1,5,2,4,3],"example":true}
+  ]
+}

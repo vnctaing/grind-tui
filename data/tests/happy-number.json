@@ -1,0 +1,28 @@
+{
+  "slug": "happy-number",
+  "kind": "function",
+  "entry": "isHappy",
+  "inputs": ["n"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[19],"out":true,"example":true},
+    {"in":[2],"out":false,"example":true},
+    {"in":[1],"out":true},
+    {"in":[7],"out":true},
+    {"in":[3],"out":false},
+    {"in":[4],"out":false},
+    {"in":[10],"out":true},
+    {"in":[100],"out":true},
+    {"in":[11],"out":false},
+    {"in":[13],"out":true},
+    {"in":[1000000000],"out":true},
+    {"in":[2147483647],"out":false},
+    {"in":[999999999],"out":false},
+    {"in":[22],"out":false},
+    {"in":[16],"out":false},
+    {"in":[20],"out":false},
+    {"in":[85],"out":false}
+  ]
+}

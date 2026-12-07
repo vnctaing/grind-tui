@@ -1,0 +1,27 @@
+{
+  "slug": "palindromic-substrings",
+  "kind": "function",
+  "entry": "countSubstrings",
+  "inputs": ["s"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["abc"],"out":3,"example":true},
+    {"in":["aaa"],"out":6,"example":true},
+    {"in":["a"],"out":1},
+    {"in":["ab"],"out":2},
+    {"in":["aa"],"out":3},
+    {"in":["abba"],"out":6},
+    {"in":["abcba"],"out":7},
+    {"in":["racecar"],"out":10},
+    {"in":["xyz"],"out":3},
+    {"in":["aba"],"out":4},
+    {"in":["aaaaa"],"out":15},
+    {"in":["abcd"],"out":4},
+    {"in":["zzzzzzzzzz"],"out":55},
+    {"in":["cabbaa"],"out":9},
+    {"in":["abacdfgdcaba"],"out":14},
+    {"in":["babbaaabaaaabbbabbaabaabaaabaababababbaabaabbabbaaababbaababaaababbaaabbabaaaaabbbababababbaababbaaabaabaabaabaabbaabaaaabaabbbbaaababbaaabaaababbbbabababaaabaabaabaababbaaabababaabbabababbaabaabbbbbabbbaaabaaabaaababbabbabaabbbbbaaabbbbbaaaabbaabbbabbbaaaabbaabbbaaaaaaaaaaabaabababaababbabaabaaabbbbbbbaaabbaaabbbbabaaabaaabbabbabbabbaabaabababbbbaaaaabaabbbbbbbaabaabbbababbbbabaaaabaabbabbbabbbabbaaabbbabbbaabbaabbbaaaabbbababbbbbbaabaaabbaaaaababbbbaaaaababaababbaabbaaababaabbbabbbbbbaabbabaabbbabbabaaaaaaaaaababbbabbaaaaabbbaabababbababaabbbbabbabaabbbbbaaaaaaaabbabbaaaabbabbaaaaabaabbabaaaabbaaaabababbabbbbbababbbaaaaababaaaaabbaaabbbabaababbbaaababbbbaabbaabbbaabaaabbababaababbaababbaabaaababaaababaaabababbaabbbbbaabaababbbbaabbbaaabbbaabbbbbbbababbaabbbababbaabaabbbbaaaaabbabbaabababbaababbbabbbaaabbbaabaababbaabaababaabaabbbabaabbaabaaabbababbabbabaaaabbaaaaaaaaababababaababaaaaaabbababbaabbaabbbaabaabbbbaaaababaaabbababaabbababababbabbbbaabbaaaabaaababbbbbbbbbbbaabbaaabaabbabbb"],"out":3009}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "word-search-ii",
+  "kind": "function",
+  "entry": "findWords",
+  "inputs": ["board","words"],
+  "params": null,
+  "output": "json",
+  "check": "unordered",
+  "cases": [
+    {"in":[[["o","a","a","n"],["e","t","a","e"],["i","h","k","r"],["i","f","l","v"]],["oath","pea","eat","rain"]],"out":["eat","oath"],"example":true},
+    {"in":[[["a","b"],["c","d"]],["abcb"]],"out":[],"example":true},
+    {"in":[[["a"]],["a"]],"out":["a"]},
+    {"in":[[["a"]],["b"]],"out":[]},
+    {"in":[[["a","a"]],["aaa"]],"out":[]},
+    {"in":[[["a","a"]],["aa"]],"out":["aa"]},
+    {"in":[[["a","b","c","d"]],["abcd","dcba","bc"]],"out":["abcd","bc","dcba"]},
+    {"in":[[["x","y","z"]],["xyz","zyx","yx","xyzz"]],"out":["xyz","yx","zyx"]},
+    {"in":[[["a","b"]],["aba"]],"out":[]},
+    {"in":[[["a","a"],["a","a"]],["aaaa"]],"out":["aaaa"]},
+    {"in":[[["a","b","a"]],["aba","aab"]],"out":["aba"]},
+    {"in":[[["o","a","a","n"],["e","t","a","e"],["i","h","k","r"],["i","f","l","v"]],["oath","oat","oa"]],"out":["oa","oat","oath"]},
+    {"in":[[["o","a","a","n"],["e","t","a","e"],["i","h","k","r"],["i","f","l","v"]],["oath","pea","eat","rain","ea"]],"out":["oath","ea","eat"]},
+    {"in":[[["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"],["a","a","a","a","a","a","a","a","a","a","a","a"]],["aaaaaaaaaa","aaaaa","a"]],"out":["a","aaaaa","aaaaaaaaaa"]},
+    {"in":[[["c","c","b","b","a","b"],["b","b","b","a","b","a"],["b","a","b","b","c","b"],["b","b","b","a","b","a"],["b","a","b","b","c","a"],["a","b","c","b","b","b"]],["abb","bbbcba","abcb","bbbb","ababbb","bab","babbbb","bcc","bcbb","ccb","bbb","bba","bbab","abbbb","bbcbab","cabb","bbabcb","bccb","bbccb","babc","cbcba","cc","babbac","aabb","bccabb","ba","ccba","baabc","baabb","ababb","aabaca","aacba","ccacc","accb","aab"]],"out":["cc","ccb","ccba","bbb","bbbb","bba","bbab","bbabcb","bcbb","bcc","bccb","ba","bab","babbbb","babc","bbcbab","bbccb","abcb","ababb","ababbb","abb","abbbb","bbbcba","cbcba","baabb","aab","aabb","aacba","cabb","baabc"]},
+    {"in":[[["c","e","a","c","f","a","d","c","d","c","a","b"],["b","f","a","c","b","d","b","a","e","d","c","d"],["c","d","c","a","b","a","d","b","d","e","e","d"],["a","d","c","f","d","e","b","f","c","c","b","d"],["f","f","e","d","d","b","e","c","b","b","a","d"],["c","c","f","f","b","c","f","b","e","e","f","d"],["e","f","b","c","b","b","d","d","c","e","e","a"],["a","d","f","f","e","d","a","d","c","c","c","f"],["c","d","c","b","b","e","e","a","d","f","f","c"],["a","e","c","f","b","c","d","b","b","a","a","a"],["d","b","a","b","e","c","c","f","c","b","b","d"],["e","b","b","f","c","b","b","b","b","c","b","c"]],["bcbbefabdd","ecd","cbddfaccef","cbfcabb","bcfb","fabb","dfccac","dbb","cfccec","bbcbdabf","ebcb","feaa","ecccd","bbdcbcbcb","dadc","bcceebdd","dba","caceecbee","eafcfcaab","bbc","ede","fbffc","bbedaecc","bdbf","bddecdd","ddccd","bdccc","efbcbecc","daedddfac","eecdcabddd","adbacda","cbcced","bedebcebfe","ccffaa","ebcdbcddd","edbc","ac","cdeffcadc","dbfa","cfaccbabff","ffaeddbed","ceccabaad","af","decdb","efeafe","bb","eddcbaee","cce","bbcddffcff","bee","bddf","eabbfdfbe","bcbcfdead","fae","ecba","becbeda","bfaaa","afdc","fbf","beeaadba"]],"out":["ac","af","dba","caceecbee","feaa","afdc","bb","dadc","daedddfac","dbfa","dbb","bdbf","ede","cce","bbc","adbacda","ecba","eecdcabddd","ecd","ebcb","decdb","fabb","dfccac","bee","bcfb","bddf","bddecdd","efbcbecc","cbcced","bcceebdd","fbf","fbffc","cbddfaccef","bcbbefabdd","bdccc","ddccd","ecccd","eafcfcaab","edbc","ccffaa","fae","cbfcabb","bbcddffcff","cfccec","bbedaecc","bbdcbcbcb","bbcbdabf"]}
+  ]
+}

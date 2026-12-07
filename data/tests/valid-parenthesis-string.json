@@ -1,0 +1,28 @@
+{
+  "slug": "valid-parenthesis-string",
+  "kind": "function",
+  "entry": "checkValidString",
+  "inputs": ["s"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["()"],"out":true,"example":true},
+    {"in":["(*)"],"out":true,"example":true},
+    {"in":["(*))"],"out":true,"example":true},
+    {"in":["("],"out":false,"example":true},
+    {"in":["*"],"out":true},
+    {"in":[")"],"out":false},
+    {"in":["(("],"out":false},
+    {"in":["*("],"out":false},
+    {"in":["(*"],"out":true},
+    {"in":["*)"],"out":true},
+    {"in":["(()*"],"out":true},
+    {"in":["((*)"],"out":true},
+    {"in":["))((**"],"out":false},
+    {"in":["((((((((((((((((((((((((((((((((((((((((((((((((((**************************************************"],"out":true},
+    {"in":["((((((((((((((((((((((((((((((((((((((((((((((((())))))))))))))))))))))))))))))))))))))))))))))))))*"],"out":false},
+    {"in":["()*)(*(((((((**(****))))*"],"out":true},
+    {"in":[")((*)))))))()(*()*(((()))*(**)(**()*()*()((()()**(())())((**"],"out":false}
+  ]
+}

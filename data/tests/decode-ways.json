@@ -1,0 +1,28 @@
+{
+  "slug": "decode-ways",
+  "kind": "function",
+  "entry": "numDecodings",
+  "inputs": ["s"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":["12"],"out":2,"example":true},
+    {"in":["226"],"out":3,"example":true},
+    {"in":["06"],"out":0,"example":true},
+    {"in":["1"],"out":1},
+    {"in":["0"],"out":0},
+    {"in":["10"],"out":1},
+    {"in":["11"],"out":2},
+    {"in":["100"],"out":0},
+    {"in":["101"],"out":1},
+    {"in":["1010"],"out":1},
+    {"in":["1234567890"],"out":0},
+    {"in":["301"],"out":0},
+    {"in":["2020"],"out":1},
+    {"in":["99999999"],"out":1},
+    {"in":["12120"],"out":3},
+    {"in":["1111111111111111111111111111111111111111"],"out":165580141},
+    {"in":["226226226226"],"out":81}
+  ]
+}

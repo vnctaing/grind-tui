@@ -1,0 +1,26 @@
+{
+  "slug": "number-of-1-bits",
+  "kind": "function",
+  "entry": "hammingWeight",
+  "inputs": ["n"],
+  "params": null,
+  "output": "json",
+  "check": "exact",
+  "cases": [
+    {"in":[11],"out":3,"example":true},
+    {"in":[128],"out":1,"example":true},
+    {"in":[2147483645],"out":30,"example":true},
+    {"in":[1],"out":1},
+    {"in":[2],"out":1},
+    {"in":[3],"out":2},
+    {"in":[255],"out":8},
+    {"in":[2147483647],"out":31},
+    {"in":[1073741824],"out":1},
+    {"in":[1431655765],"out":16},
+    {"in":[1000000000],"out":13},
+    {"in":[65535],"out":16},
+    {"in":[1024],"out":1},
+    {"in":[7],"out":3},
+    {"in":[2147483646],"out":30}
+  ]
+}
