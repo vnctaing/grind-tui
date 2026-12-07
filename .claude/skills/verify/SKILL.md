@@ -5,7 +5,7 @@ description: Drive the real grind-tui binary (`grind`, a Rust/ratatui TUI) like 
 
 # Verify grind-tui
 
-The surface is one terminal app, `target/release/grind`. It has no server, no login, and no network: the catalog is embedded. All state lives in `$HOME/.grind-tui/` (`state.json`, `editors.json`, one JavaScript solution file per problem such as `two-sum.js`). A verification run is a scenario file of keystrokes and assertions, executed by `scripts/drive.py`.
+The surface is one terminal app, `target/release/grind`. It has no server, no login, and no network: the catalog is embedded. All state lives in `$HOME/.grind-tui/` (`state.json`, `session.json`, `editors.json`, one JavaScript solution file per problem such as `two-sum.js`). A verification run is a scenario file of keystrokes and assertions, executed by `scripts/drive.py`.
 
 Never run the binary against your real HOME. `drive.py` always uses a fresh temp HOME, so the real `~/.grind-tui` is never read or written.
 
@@ -43,6 +43,7 @@ Scenario steps, one per line (`#` lines are comments):
 | Step | Meaning |
 | --- | --- |
 | `size WxH` | Default size for this scenario. |
+| `peer` | Start a `sleep 600` that stands in for another live process (a second `grind`, or `grind code`). Later `write` bodies replace `$PEER_PID` with its PID. Killed at teardown. |
 | `write REL` … `EOF` | Write the following lines to `$HOME/REL`. Before `launch` it seeds state; after, it is an external edit. |
 | `launch [args]` | Start the app, e.g. `launch --list grind75 --difficulty easy`. |
 | `no-node` | Before `launch`: drop every PATH directory that holds a `node`, so the app sees no Node.js. |
@@ -59,7 +60,7 @@ Scenario steps, one per line (`#` lines are comments):
 | `reject-file REL [~ TEXT]` | `$HOME/REL` is absent, or lacks TEXT. |
 | `expect-exit CODE` | The app exited with CODE (pane is dead). |
 
-Stable handles to assert on are the Tests panel title (`watching ~/.grind-tui/two-sum.js`), the run results (`✓ 17/17 passed`, `✗ 0/17 passed`), the messages from `src/tui/mod.rs` and `src/tui/app.rs` (`Back from vim.`, `Opened in Cursor.`, `Copied: nvim …`, `No tests for this problem yet.`), and the counters (`167 problems`, `0/167`). Pick strings that only the new state can produce: `passed` matches both a pass and a failure, so wait for `✓ 17/17` to prove a pass.
+Stable handles to assert on are the Tests panel title (`watching ~/.grind-tui/two-sum.js`), the run results (`✓ 17/17 passed`, `✗ 0/17 passed`), the messages from `src/tui/mod.rs` and `src/tui/app.rs` (`Copied: grind code`, `Marked solved.`, `No tests for this problem yet.`), the session banner (`Run grind code in another pane`, `✎ writing two-sum in nvim`), and the counters (`167 problems`, `0/167`). Pick strings that only the new state can produce: `passed` matches both a pass and a failure, so wait for `✓ 17/17` to prove a pass.
 
 ## Evidence
 
@@ -101,4 +102,3 @@ It only touches `grind-verify-*` sockets and `grind-verify-home-*` dirs, which o
 - At 80x24 the help bar drops trailing keys (`p desc`, `o tests`, `Tab`, `Y`) and messages wrap. Assert on the start of a message and on panel content rather than help-bar labels.
 - Problem page focus is the panel whose title is a magenta pill (`48;2;255;42;109m <Title>`). `p` and `o` move focus as a side effect, so assert focus right after the key that sets it.
 - `r` runs `node` under its own `sandbox-exec` inside the verify sandbox. Nested `sandbox-exec` works on macOS. A timeout case takes about 2 s, so wait with `wait-for … ~ 15`, not `expect`.
-- Pressing `C` or `V` without the stubs would open a real GUI editor on the host. Always go through `drive.py`.

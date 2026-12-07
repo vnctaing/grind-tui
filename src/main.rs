@@ -1,6 +1,7 @@
 mod catalog;
 mod cli;
 mod runner;
+mod session;
 mod state;
 mod tui;
 
@@ -31,13 +32,6 @@ enum Command {
     Test {
         #[arg(value_name = "PROBLEM", help = "A slug (two-sum) or a path to its .js solution file")]
         problem: String,
-    },
-    #[command(about = "Open a problem's solution file in your editor, seeding the starter if it is missing")]
-    Edit {
-        #[arg(value_name = "PROBLEM", required = true, help = "A slug (two-sum), a title (two sum), or a unique part of either")]
-        problem: Vec<String>,
-        #[arg(long, value_name = "CMD", help = "Editor to run instead of $VISUAL, $EDITOR or editors.json")]
-        editor: Option<String>,
     },
 }
 
@@ -72,7 +66,6 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let dir = state::config_dir();
     match cli.command {
         Some(Command::Test { problem }) => return Ok(test(&problem, &dir)),
-        Some(Command::Edit { problem, editor }) => return Ok(edit(&problem.join(" "), editor)),
         None => {}
     }
     let catalog = Catalog::embedded();
@@ -83,15 +76,16 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             return Ok(ExitCode::from(2));
         }
     };
+    let _board = match session::claim_read() {
+        Ok(guard) => guard,
+        Err(busy) => {
+            eprintln!("{busy}");
+            return Ok(ExitCode::FAILURE);
+        }
+    };
     let progress = AppState::load(&dir)?;
 
-    let mut app = App::new(
-        catalog,
-        progress,
-        tui::load_editors(),
-        cli.list.into(),
-        cli.difficulty.map(Difficulty::from),
-    );
+    let mut app = App::new(catalog, progress, cli.list.into(), cli.difficulty.map(Difficulty::from));
     if let Some(idx) = open {
         let Some(row) = app.filtered.iter().position(|&i| i == idx) else {
             eprintln!("grind: {} is not in the list chosen by --list and --difficulty.", cli.problem.unwrap_or_default());
@@ -120,24 +114,4 @@ fn test(problem: &str, dir: &std::path::Path) -> ExitCode {
         eprintln!("{usage}");
     }
     cli::exit_code(&result)
-}
-
-fn edit(query: &str, editor: Option<String>) -> ExitCode {
-    use std::os::unix::process::CommandExt;
-    let catalog = Catalog::embedded();
-    let idx = match cli::find_by_query(&catalog, query) {
-        Ok(idx) => idx,
-        Err(usage) => {
-            eprintln!("{usage}");
-            return ExitCode::from(2);
-        }
-    };
-    let file = tui::seed_solution(&catalog.problems()[idx]);
-    let configured = tui::load_editors().into_iter().find(|ed| !ed.detach).map(|ed| ed.command);
-    let editor = cli::pick_editor(editor, |key| std::env::var(key).ok(), configured);
-    let mut words = editor.split_whitespace();
-    let program = words.next().unwrap_or("nvim");
-    let err = std::process::Command::new(program).args(words).arg(&file).exec();
-    eprintln!("grind: cannot run {program}: {err}");
-    ExitCode::from(127)
 }

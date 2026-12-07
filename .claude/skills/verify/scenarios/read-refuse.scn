@@ -1,0 +1,10 @@
+# A second grind while one is live exits 1 and leaves the live claim alone (a sleep stands in for the live board; the stderr text is in .audit/proof/u1/two-boards.txt and cargo test).
+size 140x40
+peer
+write .grind-tui/session.json
+{"read": {"pid": $PEER_PID}, "write": null, "problem": "two-sum"}
+EOF
+launch
+expect-exit 1
+expect-file .grind-tui/session.json ~ "problem": "two-sum"
+reject-file .grind-tui/state.json

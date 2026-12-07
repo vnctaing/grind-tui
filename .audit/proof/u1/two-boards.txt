@@ -1,0 +1,45 @@
+# binary: /Users/vnctaing/projects/grind-tui/.claude/worktrees/read-write/target/release/grind
+# HOME:   /var/folders/b7/n3kk_12x1ks4vx_l7_7x4ttr0000gn/T//grind-u1-home-EiJm8A
+# first grind is running in tmux pane, pid 4200
+$ cat $HOME/.grind-tui/session.json
+{
+  "read": {
+    "pid": 4200
+  },
+  "write": null,
+  "problem": null
+}
+$ HOME=$HOME grind    # second board
+grind is already open in another pane.
+exit code: 1
+$ kill -9 4200    # the first board crashes and leaves its claim behind
+$ cat $HOME/.grind-tui/session.json
+{
+  "read": {
+    "pid": 4200
+  },
+  "write": null,
+  "problem": null
+}
+# grind started again in a new tmux pane, pid 4212; its screen:
+ ░▒▓ LEETNET ▓▒░                                                             ──────────────── 0/167
+
+  All  •  Grind 75  •  NeetCode 150                                                    167 problems
+ ╭ search ────────────────────────────────────────────────────────────────────────────────────────╮
+ │/ search by title or id                                                                         │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+$ cat $HOME/.grind-tui/session.json
+{
+  "read": {
+    "pid": 4212
+  },
+  "write": null,
+  "problem": null
+}
+# after q in the new board:
+$ cat $HOME/.grind-tui/session.json
+{
+  "read": null,
+  "write": null,
+  "problem": null
+}

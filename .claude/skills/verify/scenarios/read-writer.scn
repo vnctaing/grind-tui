@@ -1,0 +1,18 @@
+# Board with a live grind code (a hand-written session.json whose write peer is a live sleep): opening a problem names it in the banner.
+size 140x40
+peer
+write .grind-tui/session.json
+{"read": null, "write": {"pid": $PEER_PID, "editor": "nvim", "swap": {"Nvim": {"socket": "/tmp/nvim.sock"}}}, "problem": null}
+EOF
+launch
+wait-for 0/167
+key Enter
+wait-for ✎ writing two-sum in nvim
+reject Run grind code
+expect-ansi 38;2;5;255;161m(\x1b\[[0-9;]*m)*✎ writing two-sum in nvim
+snap banner-live-writer
+expect-file .grind-tui/session.json ~ "editor": "nvim"
+expect-file .grind-tui/session.json ~ "problem": "two-sum"
+key q
+expect-exit 0
+expect-file .grind-tui/session.json ~ "editor": "nvim"

@@ -1,0 +1,34 @@
+# Board with no grind code: the problem page asks for grind code and Y copies it; the help bar has no editor keys; the board names the open problem in session.json and clears it on back and quit; a save to another problem's file opens nothing.
+size 140x40
+launch
+wait-for 0/167
+expect-file .grind-tui/session.json ~ "pid"
+key Enter
+wait-for watching ~/.grind-tui/two-sum.js
+expect Run grind code in another pane to start coding · Y copy
+expect-ansi 38;2;5;217;232m(\x1b\[[0-9;]*m)*grind code
+reject grind edit
+expect r run tests • Tab focus • p desc • o tests • b back • q quit
+reject e nvim
+reject Cursor
+expect-file .grind-tui/session.json ~ "problem": "two-sum"
+snap banner-no-writer
+key e
+reject Back from
+reject Opened in
+key Y
+expect Copied: grind code
+expect-file clipboard.txt ~ grind code
+write .grind-tui/valid-parentheses.js
+var isValid = function(s) { return true; };
+EOF
+sleep 1.5
+expect watching ~/.grind-tui/two-sum.js
+reject valid-parentheses.js
+snap other-save-ignored
+key b
+wait-for 0/167
+expect-file .grind-tui/session.json ~ "problem": null
+key q
+expect-exit 0
+expect-file .grind-tui/session.json ~ "read": null

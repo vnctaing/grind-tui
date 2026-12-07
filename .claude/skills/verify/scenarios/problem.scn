@@ -1,4 +1,4 @@
-# Problem page: Description on top, Tests below with the watched path, no code preview, panels (p/o hide on the first press), Tab focus, auto-runs keep focus, yank (Y) message in the footer; a state.json from the multi-language version still loads.
+# Problem page: Description on top, Tests below with the watched path, no code preview, panels (p/o hide on the first press), Tab focus, auto-runs keep focus, the grind code banner and its yank (Y) message in the footer; a state.json from the multi-language version still loads.
 size 140x40
 write .grind-tui/state.json
 {"solved":[1],"last_problem_id":1,"language":"rust"}
@@ -45,14 +45,15 @@ expect watching ~/.grind-tui/two-sum.js
 key c
 expect watching ~/.grind-tui/two-sum.js
 reject var twoSum
-expect edit: grind edit two-sum
+expect Run grind code in another pane to start coding
+reject grind edit
 key Y
-expect Copied: grind edit two-sum
+expect Copied: grind code
 reject r run tests
-expect-file clipboard.txt ~ grind edit two-sum
+expect-file clipboard.txt ~ grind code
 snap yank-footer
 key k
-reject Copied: grind edit
+reject Copied: grind code
 expect r run tests
 key l
 reject two-sum.rs

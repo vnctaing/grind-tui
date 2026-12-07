@@ -1,0 +1,6 @@
+BITES  a_claim_left_by_a_killed_process_is_free  (mutation in src/session.rs: 'let signalled = unsafe { libc::kill(pid, 0) } == 0')
+BITES  a_reader_never_sees_a_half_written_session  (mutation in src/session.rs: 'std::fs::write(&tmp, bytes)?;\n    std::fs::rename(')
+BITES  the_first_board_takes_the_read_side_and_frees_it_on_exit  (mutation in src/session.rs: 's.read = None;\n                s.problem = None;')
+BITES  a_live_holder_refuses_a_second_claim_on_its_side_only  (mutation in src/session.rs: 'if let Some(holder) = s.read.as_ref().filter(|p| p')
+BITES  a_live_editor_on_disk_shows_in_the_banner_after_a_poll  (mutation in src/tui/app.rs: 'self.session = session::load();')
+BITES  the_board_names_the_open_problem_in_the_session_and_clears_it_on_back  (mutation in src/tui/app.rs: 'session::set_problem(None);')

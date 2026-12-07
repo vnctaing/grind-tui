@@ -1,10 +1,10 @@
-use super::editor::{code_file_path, is_trusted, EditorDef};
+use super::editor::code_file_path;
 use crate::catalog::{Catalog, Difficulty, ListId, Problem};
 use crate::runner::{self, Outcome, Suites};
+use crate::session::{self, Session};
 use crate::state::AppState;
 use crossterm::event::KeyCode;
 use ratatui::widgets::ListState;
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant, SystemTime};
@@ -171,13 +171,12 @@ pub fn seed_solution(problem: &Problem) -> PathBuf {
 
 pub enum Page { List, Problem(ProblemView) }
 
-pub enum Action { Quit, LaunchEditor(EditorDef), CopyCommand, RunTests, None }
+pub enum Action { Quit, CopyCommand, RunTests, None }
 
 pub struct App {
     pub catalog: Catalog,
     pub suites: Suites,
     pub progress: AppState,
-    pub editors: Vec<EditorDef>,
     pub filter: ListFilter,
     pub difficulty: Option<Difficulty>,
     pub query: String,
@@ -185,14 +184,13 @@ pub struct App {
     pub filtered: Vec<usize>,
     pub list_state: ListState,
     pub page: Page,
-    saves: HashMap<PathBuf, SystemTime>,
+    pub session: Session,
 }
 
 impl App {
     pub fn new(
         catalog: Catalog,
         progress: AppState,
-        editors: Vec<EditorDef>,
         filter: ListFilter,
         difficulty: Option<Difficulty>,
     ) -> App {
@@ -200,7 +198,6 @@ impl App {
             catalog,
             suites: Suites::embedded(),
             progress,
-            editors,
             filter,
             difficulty,
             query: String::new(),
@@ -208,9 +205,8 @@ impl App {
             filtered: vec![],
             list_state: ListState::default(),
             page: Page::List,
-            saves: HashMap::new(),
+            session: session::load(),
         };
-        app.newest_save();
         app.refilter();
         let last = app.progress.last_problem_id;
         if let Some(row) = app.filtered.iter().position(|&i| Some(app.catalog.problems()[i].id) == last) {
@@ -255,11 +251,9 @@ impl App {
         if let Some(row) = self.filtered.iter().position(|&i| i == idx) {
             self.list_state.select(Some(row));
         }
-        let view = ProblemView::open(idx, &self.catalog.problems()[idx]);
-        if let Some(mtime) = view.mtime {
-            self.saves.insert(view.path.clone(), mtime);
-        }
-        self.page = Page::Problem(view);
+        let problem = &self.catalog.problems()[idx];
+        session::set_problem(Some(&problem.slug));
+        self.page = Page::Problem(ProblemView::open(idx, problem));
         self.run_tests();
     }
 
@@ -285,23 +279,10 @@ impl App {
         }
     }
 
-    /// A save to another problem's file opens that problem. A save during a
-    /// run of the open problem is left unread, so the file stays stale and the
+    /// Refreshes the session. A save during a run is left unread, so the file stays stale and the
     /// first poll after the run ends reloads it once and runs again.
     pub fn poll_disk(&mut self) {
-        if self.searching {
-            return;
-        }
-        if let Some(idx) = self.newest_save() {
-            let open = match &self.page {
-                Page::Problem(view) => Some(view.idx),
-                Page::List => None,
-            };
-            if open != Some(idx) {
-                self.open(idx);
-                return;
-            }
-        }
+        self.session = session::load();
         let Page::Problem(view) = &mut self.page else { return };
         if matches!(view.run, RunState::Running { .. }) || !view.saved_since_last_run() {
             return;
@@ -311,25 +292,9 @@ impl App {
         }
     }
 
-    fn newest_save(&mut self) -> Option<usize> {
-        let entries = std::fs::read_dir(crate::state::config_dir()).into_iter().flatten().flatten();
-        let mut newest: Option<(SystemTime, usize)> = None;
-        for entry in entries {
-            let path = entry.path();
-            if path.extension().is_none_or(|ext| ext != "js") {
-                continue;
-            }
-            let Some(mtime) = modified(&path) else { continue };
-            if self.saves.insert(path.clone(), mtime) == Some(mtime) {
-                continue;
-            }
-            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-            let Some(idx) = self.catalog.problems().iter().position(|p| p.slug == stem) else { continue };
-            if newest.is_none_or(|(at, _)| mtime > at) {
-                newest = Some((mtime, idx));
-            }
-        }
-        newest.map(|(_, idx)| idx)
+    pub fn back_to_list(&mut self) {
+        session::set_problem(None);
+        self.page = Page::List;
     }
 
     fn clear_search(&mut self) {
@@ -367,8 +332,8 @@ pub fn list_keys(app: &App) -> Vec<(&'static str, &'static str)> {
     ]).collect()
 }
 
-pub fn problem_keys<'a>(app: &'a App, view: &ProblemView) -> Vec<(&'a str, &'a str)> {
-    let mut keys = vec![
+pub fn problem_keys(app: &App, view: &ProblemView) -> Vec<(&'static str, &'static str)> {
+    vec![
         ("r", "run tests"),
         ("Tab", "focus"),
         ("p", "desc"),
@@ -376,10 +341,8 @@ pub fn problem_keys<'a>(app: &'a App, view: &ProblemView) -> Vec<(&'a str, &'a s
         ("b", "back"),
         ("q", "quit"),
         ("x", if app.is_solved(view.idx) { "unsolve" } else { "solved" }),
-    ];
-    keys.extend(app.editors.iter().map(|ed| (ed.key.as_str(), ed.name.as_str())));
-    keys.push(("Y", "copy edit cmd"));
-    keys
+        ("Y", "copy grind code"),
+    ]
 }
 
 pub fn handle_key(app: &mut App, key: KeyCode) -> Action {
@@ -425,20 +388,9 @@ fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
     if let Page::Problem(view) = &mut app.page {
         view.clear_message();
     }
-    if let KeyCode::Char(c) = key {
-        if let Some(ed) = app.editors.iter().find(|e| e.key == c.to_string()).cloned() {
-            if is_trusted(&ed) {
-                return Action::LaunchEditor(ed);
-            }
-            if let Page::Problem(view) = &mut app.page {
-                view.message = format!("Blocked: '{}' is not a trusted editor. Edit ~/.grind-tui/editors.json to use a known editor.", ed.command);
-            }
-            return Action::None;
-        }
-    }
     match key {
         KeyCode::Char('q') => return Action::Quit,
-        KeyCode::Char('b') => { app.page = Page::List; return Action::None; }
+        KeyCode::Char('b') => { app.back_to_list(); return Action::None; }
         KeyCode::Char('x') => { app.toggle_solved(); return Action::None; }
         KeyCode::Char('Y') => return Action::CopyCommand,
         _ => {}
@@ -490,7 +442,7 @@ mod tests {
     }
 
     fn app() -> App {
-        App::new(Catalog::embedded(), AppState::default(), vec![], ListFilter::All, None)
+        App::new(Catalog::embedded(), AppState::default(), ListFilter::All, None)
     }
 
     fn press(app: &mut App, keys: &str) {
@@ -557,7 +509,7 @@ mod tests {
     fn solved_id_outside_the_catalog_survives_toggle_and_round_trip() {
         let progress: AppState =
             serde_json::from_str(r#"{"solved":[1,349],"last_problem_id":20,"language":"javascript"}"#).unwrap();
-        let mut app = App::new(Catalog::embedded(), progress, vec![], ListFilter::All, None);
+        let mut app = App::new(Catalog::embedded(), progress, ListFilter::All, None);
         assert_eq!(app.solved_count(), 1);
         let other = app.selected().unwrap();
         assert_eq!(app.catalog.problems()[other].id, ProblemId(20));
@@ -572,7 +524,7 @@ mod tests {
 
     #[test]
     fn difficulty_filter_narrows_every_list() {
-        let app = App::new(Catalog::embedded(), AppState::default(), vec![], ListFilter::All, Some(Difficulty::Hard));
+        let app = App::new(Catalog::embedded(), AppState::default(), ListFilter::All, Some(Difficulty::Hard));
         assert!(!app.filtered.is_empty());
         assert!(app.filtered.iter().all(|&i| app.catalog.problems()[i].difficulty == Difficulty::Hard));
     }
@@ -626,19 +578,6 @@ mod tests {
         press(&mut app, "zia!");
         handle_key(&mut app, KeyCode::Backspace);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "const a = 1;");
-    }
-
-    #[test]
-    fn trusted_editors_launch_and_untrusted_ones_are_blocked() {
-        let dir = TempDir::new("keys");
-        let (mut app, _) = app_with_file(&dir, "");
-        app.editors = vec![
-            EditorDef { name: "nvim".into(), key: "e".into(), command: "nvim".into(), detach: false },
-            EditorDef { name: "Zed".into(), key: "Z".into(), command: "zed".into(), detach: true },
-        ];
-        assert!(matches!(handle_key(&mut app, KeyCode::Char('e')), Action::LaunchEditor(_)));
-        assert!(matches!(handle_key(&mut app, KeyCode::Char('Z')), Action::None));
-        assert!(view(&mut app).message.contains("Blocked: 'zed'"));
     }
 
     #[test]
@@ -810,9 +749,9 @@ mod tests {
     #[test]
     fn a_message_clears_after_a_few_seconds() {
         let mut app = open("two-sum");
-        view(&mut app).message = "Copied: grind edit two-sum".into();
+        view(&mut app).message = "Copied: grind code".into();
         view(&mut app).poll_run();
-        assert_eq!(view(&mut app).message, "Copied: grind edit two-sum");
+        assert_eq!(view(&mut app).message, "Copied: grind code");
         let Some((_, at)) = &mut view(&mut app).message_clock else { panic!("message not timed") };
         *at -= MESSAGE_TTL;
         view(&mut app).poll_run();
@@ -847,17 +786,8 @@ mod tests {
         let (app, _) = app_with_file(&dir, "");
         let Page::Problem(v) = &app.page else { unreachable!() };
         let keys = problem_keys(&app, v);
-        assert!(!keys.iter().any(|(k, _)| *k == "Enter"), "{keys:?}");
-        assert!(keys.contains(&("Y", "copy edit cmd")), "{keys:?}");
-    }
-
-    #[test]
-    fn help_bar_lists_the_open_in_editor_keys() {
-        let dir = TempDir::new("help-editors");
-        let (mut app, _) = app_with_file(&dir, "");
-        app.editors = vec![EditorDef { name: "nvim".into(), key: "e".into(), command: "nvim".into(), detach: false }];
-        let Page::Problem(v) = &app.page else { unreachable!() };
-        assert!(problem_keys(&app, v).contains(&("e", "nvim")));
+        assert!(!keys.iter().any(|(k, _)| ["Enter", "e", "v", "C", "V"].contains(k)), "{keys:?}");
+        assert!(keys.contains(&("Y", "copy grind code")), "{keys:?}");
     }
 
     fn save_solution(slug: &str) {
@@ -874,36 +804,28 @@ mod tests {
     }
 
     #[test]
-    fn saving_another_problem_from_the_list_opens_it_and_runs_its_tests() {
+    fn saving_another_problems_file_opens_nothing() {
         let mut app = app();
         save_solution("valid-parentheses");
         app.poll_disk();
-        assert_eq!(open_slug(&app), Some("valid-parentheses"));
-        assert!(matches!(view(&mut app).run, RunState::Running { .. }));
-        assert_eq!(std::fs::read_to_string(code_file_path("valid-parentheses")).unwrap(), "// mine");
-    }
+        assert_eq!(open_slug(&app), None);
 
-    #[test]
-    fn saving_another_problem_from_a_problem_page_switches_to_it() {
         let mut app = open("two-sum");
         app.poll_disk();
         save_solution("valid-parentheses");
         app.poll_disk();
-        assert_eq!(open_slug(&app), Some("valid-parentheses"));
-        save_solution("two-sum");
-        app.poll_disk();
         assert_eq!(open_slug(&app), Some("two-sum"));
+        assert!(matches!(view(&mut app).run, RunState::Idle));
     }
 
     #[test]
-    fn files_already_on_disk_at_launch_and_non_problem_files_switch_nothing() {
-        save_solution("valid-parentheses");
-        let mut app = app();
-        app.poll_disk();
-        assert_eq!(open_slug(&app), None);
-        save_solution("scratch");
-        app.poll_disk();
-        assert_eq!(open_slug(&app), None);
+    fn the_board_names_the_open_problem_in_the_session_and_clears_it_on_back() {
+        let mut app = open_from_list("valid anagram");
+        assert_eq!(session::load().problem.as_deref(), Some("valid-anagram"));
+        press(&mut app, "b");
+        assert_eq!(session::load().problem, None);
+        handle_key(&mut app, KeyCode::Enter);
+        assert_eq!(session::load().problem.as_deref(), Some("valid-anagram"));
     }
 
     #[test]
@@ -914,29 +836,6 @@ mod tests {
         press(&mut app, "b");
         app.poll_disk();
         assert_eq!(open_slug(&app), None);
-    }
-
-    #[test]
-    fn a_problem_save_counts_even_when_a_scratch_file_was_saved_after_it() {
-        let mut app = app();
-        save_solution("valid-parentheses");
-        let scratch = code_file_path("scratch");
-        touch_after(&scratch, "", 120);
-        app.poll_disk();
-        assert_eq!(open_slug(&app), Some("valid-parentheses"));
-    }
-
-    #[test]
-    fn a_save_while_typing_a_search_waits_until_the_search_closes() {
-        let mut app = app();
-        press(&mut app, "/val");
-        save_solution("valid-parentheses");
-        app.poll_disk();
-        assert_eq!(open_slug(&app), None);
-        assert_eq!(app.query, "val");
-        handle_key(&mut app, KeyCode::Esc);
-        app.poll_disk();
-        assert_eq!(open_slug(&app), Some("valid-parentheses"));
     }
 
     fn open_from_list(query: &str) -> App {

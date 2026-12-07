@@ -3,6 +3,7 @@ use super::markdown::render_markdown;
 use super::theme::{self, fitted_help_line, panel, t};
 use crate::catalog::{Body, Problem};
 use crate::runner::{Failure, Outcome, Report, Timing, Verdict};
+use crate::session::Session;
 use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Modifier, Style},
@@ -22,18 +23,20 @@ pub(super) fn draw_problem_page(f: &mut Frame, app: &App, view: &ProblemView) {
     };
     let rows = Layout::vertical([
         Constraint::Length(1),
+        Constraint::Length(1),
         Constraint::Min(0),
         Constraint::Length(footer_h),
     ])
     .split(area);
     draw_top_bar(f, rows[0], app, view, problem);
-    draw_body(f, rows[1], view, problem);
+    f.render_widget(Paragraph::new(banner(&app.session)), rows[1]);
+    draw_body(f, rows[2], view, problem);
     let footer = if view.message.is_empty() {
-        Paragraph::new(fitted_help_line(&problem_keys(app, view), rows[2].width))
+        Paragraph::new(fitted_help_line(&problem_keys(app, view), rows[3].width))
     } else {
         Paragraph::new(Span::styled(view.message.clone(), Style::default().fg(t::FG))).wrap(Wrap { trim: true })
     };
-    f.render_widget(footer, rows[2]);
+    f.render_widget(footer, rows[3]);
 }
 
 fn draw_top_bar(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, p: &Problem) {
@@ -56,18 +59,24 @@ fn draw_top_bar(f: &mut Frame, area: Rect, app: &App, view: &ProblemView, p: &Pr
     }
     spans.push(Span::raw(" "));
     spans.push(status_pill(app.is_solved(view.idx)));
-    let used = Line::from(spans.clone()).width();
-    let room = usize::from(area.width).saturating_sub(used + 2);
-    let command = edit_command(&p.slug);
-    if let Some(label) = [format!("edit: {command}"), command].into_iter().find(|l| l.chars().count() <= room) {
-        spans.push(Span::raw(" ".repeat(usize::from(area.width) - used - label.chars().count())));
-        spans.push(Span::styled(label, Style::default().fg(t::MUTED)));
-    }
     f.render_widget(Paragraph::new(Line::from(spans)), area);
 }
 
-pub(crate) fn edit_command(slug: &str) -> String {
-    format!("grind edit {slug}")
+pub(crate) const CODE_COMMAND: &str = "grind code";
+
+fn banner(session: &Session) -> Line<'static> {
+    match (&session.write, &session.problem) {
+        (Some(write), Some(slug)) => Line::from(Span::styled(
+            format!("✎ writing {slug} in {}", write.editor),
+            Style::default().fg(t::MINT),
+        )),
+        _ => Line::from(vec![
+            Span::styled("Run ", Style::default().fg(t::YELLOW)),
+            Span::styled(CODE_COMMAND, Style::default().fg(t::CYAN).add_modifier(Modifier::BOLD)),
+            Span::styled(" in another pane to start coding", Style::default().fg(t::YELLOW)),
+            Span::styled(" · Y copy", Style::default().fg(t::MUTED)),
+        ]),
+    }
 }
 
 fn draw_body(f: &mut Frame, area: Rect, view: &ProblemView, problem: &Problem) {
@@ -331,11 +340,12 @@ mod tests {
     use crate::state::AppState;
     use crate::runner::ClockTime;
     use crate::tui::app::{Collapsed, ListFilter, Page};
+    use crate::session::{Swap, WritePeer};
     use std::time::Duration;
     use ratatui::{backend::TestBackend, buffer::Buffer, style::Color, Terminal};
 
     fn app_on(slug: &str) -> App {
-        let mut app = App::new(Catalog::embedded(), AppState::default(), vec![], ListFilter::All, None);
+        let mut app = App::new(Catalog::embedded(), AppState::default(), ListFilter::All, None);
         let idx = app.catalog.problems().iter().position(|p| p.slug == slug).unwrap();
         let path = std::env::temp_dir().join("grind-tui-problem-view-test").join(format!("{slug}.js"));
         app.page = Page::Problem(ProblemView::new(idx, path));
@@ -476,8 +486,8 @@ mod tests {
         let before = rows(&render(&mut app, 140, 40));
         crate::tui::app::handle_key(&mut app, crossterm::event::KeyCode::Char('j'));
         let after = rows(&render(&mut app, 140, 40));
-        assert_ne!(after[2], before[2]);
-        assert_eq!(after[2], before[3]);
+        assert_ne!(after[3], before[3]);
+        assert_eq!(after[3], before[4]);
     }
 
     fn tests_panel_rows(buf: &Buffer) -> (usize, usize) {
@@ -529,10 +539,10 @@ mod tests {
     #[test]
     fn a_long_message_wraps_in_the_footer_instead_of_clipping() {
         let mut app = app_on("two-sum");
-        let msg = "Blocked: 'zed' is not a trusted editor. Edit ~/.grind-tui/editors.json to use a known editor.";
+        let msg = "Copy failed. Command: grind code. Install pbcopy or copy the command from the banner above.";
         view_mut(&mut app).message = msg.into();
         let screen = text(&render(&mut app, 60, 30));
-        assert!(screen.contains("editors.json"), "{screen}");
+        assert!(screen.contains("banner above."), "{screen}");
     }
 
     #[test]
@@ -545,33 +555,49 @@ mod tests {
     }
 
     #[test]
-    fn the_help_bar_leads_with_the_keys_that_read_the_page() {
+    fn the_help_bar_leads_with_the_keys_that_read_the_page_and_has_no_editor_keys() {
         let mut app = app_on("two-sum");
-        app.editors = ["e", "v", "C", "V"].iter().map(|k| crate::tui::editor::EditorDef {
-            name: format!("ed{k}"), key: k.to_string(), command: "nvim".into(), detach: false,
-        }).collect();
         let bottom = rows(&render(&mut app, 80, 24)).pop().unwrap();
         assert!(bottom.starts_with("r run tests • Tab focus • p desc • o tests • b back • q quit • x solved"), "{bottom:?}");
         let full = rows(&render(&mut app, 200, 24)).pop().unwrap();
-        assert!(full.trim_end().ends_with("e ede • v edv • C edC • V edV • Y copy edit cmd"), "{full:?}");
+        assert_eq!(full.trim_end(), "r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code");
+    }
+
+    fn live_writer(pid: u32) -> Session {
+        Session {
+            read: None,
+            write: Some(WritePeer { pid, editor: "nvim".into(), swap: Swap::Restart }),
+            problem: Some("two-sum".into()),
+        }
+    }
+
+    fn banner_row(buf: &Buffer) -> (String, Color) {
+        (rows(buf)[1].trim_end().to_string(), buf[(0, 1)].fg)
     }
 
     #[test]
-    fn the_top_bar_names_the_edit_command_whole_or_not_at_all() {
+    fn with_no_editor_open_the_banner_says_to_run_grind_code() {
         let mut app = app_on("two-sum");
-        let top = rows(&render(&mut app, 80, 24)).remove(0);
-        assert!(top.trim_end().ends_with("edit: grind edit two-sum"), "{top:?}");
-        assert!(top.contains("Two Sum"), "{top:?}");
+        let buf = render(&mut app, 80, 24);
+        assert_eq!(banner_row(&buf), ("Run grind code in another pane to start coding · Y copy".into(), t::YELLOW));
+        assert_eq!(buf[(4, 1)].fg, t::CYAN, "the command stands out");
+        assert!(!text(&buf).contains("grind edit"));
+    }
 
-        let long = "construct-binary-tree-from-preorder-and-inorder-traversal";
-        let mut app = app_on(long);
-        for width in 20..=200 {
-            let top = rows(&render(&mut app, width, 24)).remove(0);
-            let top = top.trim_end();
-            assert!(top.ends_with(&format!("grind edit {long}")) || !top.contains("grind"), "width {width}: {top:?}");
-        }
-        let wide = rows(&render(&mut app, 200, 24)).remove(0);
-        assert!(wide.contains(&format!("edit: grind edit {long}")), "{wide:?}");
+    #[test]
+    fn a_live_editor_on_disk_shows_in_the_banner_after_a_poll() {
+        let mut sleeper = std::process::Command::new("sleep").arg("600").stdout(std::process::Stdio::null()).spawn().unwrap();
+        let mut app = app_on("two-sum");
+        std::fs::create_dir_all(crate::state::config_dir()).unwrap();
+        let file = crate::state::config_dir().join("session.json");
+        std::fs::write(&file, serde_json::to_vec(&live_writer(sleeper.id())).unwrap()).unwrap();
+        app.poll_disk();
+        assert_eq!(banner_row(&render(&mut app, 80, 24)), ("✎ writing two-sum in nvim".into(), t::MINT));
+
+        sleeper.kill().unwrap();
+        sleeper.wait().unwrap();
+        app.poll_disk();
+        assert!(banner_row(&render(&mut app, 80, 24)).0.starts_with("Run grind code"));
     }
 
     #[test]
@@ -804,8 +830,9 @@ mod tests {
     fn tiny_and_common_sizes_never_panic() {
         let mut sizes: Vec<(u16, u16)> = (0..=12).flat_map(|w| (0..=14).map(move |h| (w, h))).collect();
         sizes.extend([(80, 24), (140, 40)]);
-        for slug in ["two-sum", "meeting-rooms"] {
+        for (slug, session) in [("two-sum", Session::default()), ("meeting-rooms", live_writer(1))] {
             let mut app = app_on(slug);
+            app.session = session;
             for mask in 0..4u8 {
                 view_mut(&mut app).collapsed = Collapsed { desc: mask & 1 != 0, output: mask & 2 != 0 };
                 for &(w, h) in &sizes {

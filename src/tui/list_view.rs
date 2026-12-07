@@ -287,7 +287,7 @@ mod tests {
     use ratatui::{backend::TestBackend, buffer::Buffer, Terminal};
 
     fn app() -> App {
-        App::new(Catalog::embedded(), AppState::default(), vec![], ListFilter::All, None)
+        App::new(Catalog::embedded(), AppState::default(), ListFilter::All, None)
     }
 
     fn render(app: &mut App, w: u16, h: u16) -> Buffer {

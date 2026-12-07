@@ -1,0 +1,13 @@
+# A claim left by a dead process (PID 99999999 cannot exist) does not block a new board, and the dead editor shows no banner.
+size 140x40
+write .grind-tui/session.json
+{"read": {"pid": 99999999}, "write": {"pid": 99999999, "editor": "vim", "swap": "Restart"}, "problem": "valid-anagram"}
+EOF
+launch
+wait-for 0/167
+key Enter
+wait-for Run grind code in another pane
+reject ✎ writing
+snap stale-claims-ignored
+key q
+expect-exit 0

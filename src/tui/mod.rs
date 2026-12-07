@@ -5,8 +5,7 @@ mod markdown;
 mod problem_view;
 mod theme;
 
-pub use app::{seed_solution, App, ListFilter};
-pub use editor::load_editors;
+pub use app::{App, ListFilter};
 pub(crate) use problem_view::outcome_text;
 
 use app::{handle_key, Action, Page, RunState};
@@ -15,7 +14,6 @@ use crossterm::{
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use editor::EditorDef;
 use list_view::draw_list_page;
 use problem_view::draw_problem_page;
 use ratatui::{backend::CrosstermBackend, style::Style, Frame, Terminal};
@@ -32,22 +30,6 @@ fn draw(f: &mut Frame, app: &mut App) {
         Page::List => draw_list_page(f, app),
         Page::Problem(view) => draw_problem_page(f, app, view),
     }
-}
-
-// ── TUI suspend / resume ──────────────────────────────────────────────────────
-
-fn suspend_tui(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Result<()> {
-    disable_raw_mode()?;
-    execute!(terminal.backend_mut(), crossterm::event::DisableMouseCapture)?;
-    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
-    terminal.show_cursor()
-}
-
-fn resume_tui(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Result<()> {
-    execute!(terminal.backend_mut(), EnterAlternateScreen)?;
-    execute!(terminal.backend_mut(), crossterm::event::EnableMouseCapture)?;
-    enable_raw_mode()?;
-    terminal.clear()
 }
 
 // ── Public entry point ────────────────────────────────────────────────────────
@@ -99,7 +81,6 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
                 match handle_key(app, key.code) {
                     Action::None => {}
                     Action::Quit => return Ok(()),
-                    Action::LaunchEditor(ed) => launch_editor(terminal, app, &ed)?,
                     Action::CopyCommand => copy_command(app),
                     Action::RunTests => app.run_tests(),
                 }
@@ -107,24 +88,6 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
             _ => {}
         }
     }
-}
-
-fn launch_editor(
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    app: &mut App,
-    ed: &EditorDef,
-) -> io::Result<()> {
-    let Page::Problem(view) = &mut app.page else { return Ok(()) };
-    if ed.detach {
-        std::process::Command::new(&ed.command).arg(&view.path).spawn().ok();
-        view.message = format!("Opened in {}.", ed.name);
-    } else {
-        suspend_tui(terminal)?;
-        std::process::Command::new(&ed.command).arg(&view.path).status().ok();
-        resume_tui(terminal)?;
-        view.message = format!("Back from {}.", ed.name);
-    }
-    Ok(())
 }
 
 fn system_copy(text: &str) -> io::Result<()> {
@@ -140,9 +103,9 @@ fn system_copy(text: &str) -> io::Result<()> {
 
 fn copy_command(app: &mut App) {
     let Page::Problem(view) = &mut app.page else { return };
-    let cmd = problem_view::edit_command(&app.catalog.problems()[view.idx].slug);
-    view.message = match system_copy(&cmd) {
-        Ok(_) => format!("Copied: {}", cmd),
-        Err(_) => format!("Copy failed. Command: {}", cmd),
+    let cmd = problem_view::CODE_COMMAND;
+    view.message = match system_copy(cmd) {
+        Ok(_) => format!("Copied: {cmd}"),
+        Err(_) => format!("Copy failed. Command: {cmd}"),
     };
 }

@@ -1,9 +1,0 @@
-# grind edit <problem> seeds the starter and runs $EDITOR on the solution file in the same terminal, exiting with the editor's status.
-size 140x40
-env EDITOR=edit-stub
-env EDIT_STUB_STATUS=3
-launch edit two sum
-expect-exit 3
-expect-file launched.txt ~ edit-stub /
-expect-file launched.txt ~ /.grind-tui/two-sum.js
-expect-file .grind-tui/two-sum.js ~ var twoSum = function

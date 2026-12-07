@@ -52,6 +52,7 @@ class Run:
         self.ansi = ""
         self.hide_node = False
         self.extra_env: dict[str, str] = {}
+        self.peer: subprocess.Popen | None = None
 
     def tmux(self, *args: str, check: bool = True) -> str:
         cmd = ["tmux", "-L", self.sock, "-f", "/dev/null", *args]
@@ -151,10 +152,17 @@ class Run:
         if cmd == "no-node":
             self.hide_node = True
             return
+        if cmd == "peer":
+            self.peer = subprocess.Popen(["sleep", "600"])
+            self.record(f"  peer pid {self.peer.pid}")
+            return
         if cmd == "write":
             path = self.home / args
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(body or "")
+            text = body or ""
+            if self.peer:
+                text = text.replace("$PEER_PID", str(self.peer.pid))
+            path.write_text(text)
             return
         if cmd == "launch":
             self.launch(args)
@@ -226,6 +234,9 @@ class Run:
         raise SystemExit(f"{self.scenario}:{self.n}: unknown step {cmd!r}")
 
     def teardown(self):
+        if self.peer:
+            self.peer.kill()
+            self.peer.wait()
         socket = self.tmux("display", "-p", "#{socket_path}", check=False).strip()
         self.tmux("kill-server", check=False)
         if socket:
