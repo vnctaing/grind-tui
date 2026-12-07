@@ -1,6 +1,7 @@
 mod app;
 mod editor;
 mod goto_view;
+mod idle;
 mod list_view;
 mod markdown;
 mod problem_view;
@@ -8,6 +9,7 @@ mod theme;
 
 pub use app::{App, ListFilter};
 pub(crate) use app::seed_solution;
+pub(crate) use idle::{Idle, Wait};
 pub(crate) use problem_view::outcome_text;
 
 use app::{handle_key, Action, Page, RunState};

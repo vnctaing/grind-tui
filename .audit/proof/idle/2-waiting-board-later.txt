@@ -1,0 +1,45 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                         ╭  grind code  ───────────────────────────────────────╮
+                                                                         │                                                     │
+                                                                         │ ⠙ Waiting for the grind board                       │
+                                                                         │                                                     │
+                                                                         │   ◉ open grind  ──  ○ pick a problem  ──  ○ code    │
+                                                                         │                                                     │
+                                                                         │   Start the board in another pane:                  │
+                                                                         │                                                     │
+                                                                         │        $ grind                                      │
+                                                                         │                                                     │
+                                                                         │   nvim opens here once you pick a problem.          │
+                                                                         │                                                     │
+                                                                         │   ──────────────────━━━━━━━───────────              │
+                                                                         │                                                     │
+                                                                         │   Ctrl-C to stop                                    │
+                                                                         ╰─────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+

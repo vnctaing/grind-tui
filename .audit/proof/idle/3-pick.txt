@@ -1,0 +1,45 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                       ╭  grind code  ───────────────────────────────────────╮
+                       │                                                     │
+                       │ ⠦ Your move: pick a problem in grind                │
+                       │                                                     │
+                       │   ✓ grind open  ──  ◉ pick a problem  ──  ○ code    │
+                       │                                                     │
+                       │   In the grind pane:                                │
+                       │                                                     │
+                       │     Enter  open the highlighted problem             │
+                       │     1 ⏎    jump to #1 Two Sum, or any number        │
+                       │     /      search by title                          │
+                       │                                                     │
+                       │   nvim opens here as soon as you do.                │
+                       │                                                     │
+                       │   ─────────────────────━━━━━━━────────              │
+                       │                                                     │
+                       │   Ctrl-C to stop                                    │
+                       ╰─────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+

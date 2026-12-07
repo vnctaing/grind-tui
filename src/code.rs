@@ -1,14 +1,13 @@
 use crate::catalog::Catalog;
 use crate::session::{self, Session, Swap};
-use crate::tui::seed_solution;
+use crate::tui::{seed_solution, Idle, Wait};
 use std::path::Path;
 use std::process::{Child, Command, ExitCode, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-const WAITING: &str = "Waiting for grind…";
-const PICK: &str = "Pick a problem in grind";
 const TICK: Duration = Duration::from_millis(250);
+const FRAME: Duration = Duration::from_millis(90);
 
 /// What the board shows, as far as `grind code` cares.
 #[derive(Debug, PartialEq)]
@@ -38,7 +37,7 @@ enum Editor<'a> {
 
 #[derive(Debug, PartialEq)]
 enum Step {
-    Say(&'static str),
+    Wait(Wait),
     Open(String),
     Switch(String),
     Stay,
@@ -55,8 +54,8 @@ fn next(swap: &Swap, editor: Editor, board: &Board) -> Step {
         Editor::Showing(slug) => Some(slug),
     };
     match (showing, board) {
-        (None, Board::Missing) => Step::Say(WAITING),
-        (None, Board::OnList) => Step::Say(PICK),
+        (None, Board::Missing) => Step::Wait(Wait::ForBoard),
+        (None, Board::OnList) => Step::Wait(Wait::ForPick),
         (None, Board::On(slug)) => Step::Open(slug.clone()),
         (Some(open), Board::On(slug)) if open != slug && !matches!(swap, Swap::Restart) => Step::Switch(slug.clone()),
         (Some(_), _) => Step::Stay,
@@ -116,7 +115,8 @@ fn drive(editor: &str, swap: &Swap, socket: Option<&Path>) -> std::io::Result<()
     let catalog = Catalog::embedded();
     let mut child: Option<Child> = None;
     let mut showing: Option<String> = None;
-    let mut said = None;
+    let mut idle = Idle::default();
+    let program = words(editor).0;
     loop {
         if STOP.load(Ordering::SeqCst) {
             if let Some(mut child) = child {
@@ -143,21 +143,20 @@ fn drive(editor: &str, swap: &Swap, socket: Option<&Path>) -> std::io::Result<()
         match next(swap, state, &board) {
             Step::Done => return Ok(()),
             Step::Stay => {}
-            Step::Say(message) => {
+            Step::Wait(wait) => {
                 if showing.take().is_some() {
                     session::set_open(None);
                 }
-                if said != Some(message) {
-                    println!("{message}");
-                    said = Some(message);
-                }
+                idle.show(wait, &program)?;
+                std::thread::sleep(FRAME);
+                continue;
             }
             Step::Open(slug) => {
                 let file = seed(&catalog, &slug);
+                idle.hide();
                 child = open(editor, swap, socket, &file)?;
                 session::set_open(Some(&slug));
                 showing = Some(slug);
-                said = None;
             }
             Step::Switch(slug) => {
                 if switch(editor, swap, &seed(&catalog, &slug)) {
@@ -247,8 +246,8 @@ mod tests {
     #[test]
     fn with_no_editor_open_it_waits_for_the_board_then_for_a_pick_then_opens() {
         for swap in [nvim(), code(), Swap::Restart] {
-            assert_eq!(next(&swap, Editor::Closed, &Board::Missing), Step::Say("Waiting for grind…"));
-            assert_eq!(next(&swap, Editor::Closed, &Board::OnList), Step::Say("Pick a problem in grind"));
+            assert_eq!(next(&swap, Editor::Closed, &Board::Missing), Step::Wait(Wait::ForBoard));
+            assert_eq!(next(&swap, Editor::Closed, &Board::OnList), Step::Wait(Wait::ForPick));
             assert_eq!(next(&swap, Editor::Closed, &on("two-sum")), Step::Open("two-sum".into()));
         }
     }
@@ -276,8 +275,8 @@ mod tests {
 
     #[test]
     fn quitting_after_the_board_left_the_problem_goes_back_to_waiting() {
-        assert_eq!(next(&Swap::Restart, Editor::Exited("two-sum"), &Board::OnList), Step::Say("Pick a problem in grind"));
-        assert_eq!(next(&nvim(), Editor::Exited("two-sum"), &Board::Missing), Step::Say("Waiting for grind…"));
+        assert_eq!(next(&Swap::Restart, Editor::Exited("two-sum"), &Board::OnList), Step::Wait(Wait::ForPick));
+        assert_eq!(next(&nvim(), Editor::Exited("two-sum"), &Board::Missing), Step::Wait(Wait::ForBoard));
     }
 
     #[test]
