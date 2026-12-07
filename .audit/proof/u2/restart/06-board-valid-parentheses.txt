@@ -1,5 +1,5 @@
  20  Valid Parentheses  Easy   TODO
-✎ writing valid-parentheses in stub-editor
+quit stub-editor to switch to valid-parentheses
 ╭ Description ────────────────────────────────────────────────────────────────────────────────────── p hide ╮
 │Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input    │
 │string is valid.                                                                                           │
@@ -20,7 +20,7 @@
 │                                                                                                           │
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Tests ─────────────────────────────────────────────── watching ~/.grind-tui/valid-parentheses.js · o hide ╮
-│✗ 0/18 passed  48ms · 14:52:17                                                                             │
+│✗ 0/18 passed  46ms · 14:56:27                                                                             │
 │case 1 (example)                                                                                           │
 │  s        = "()"                                                                                          │
 │  expected   true                                                                                          │

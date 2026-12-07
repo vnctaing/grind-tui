@@ -1,0 +1,11 @@
+## F1: board open on two-sum; corrupt session.json, then b (board rewrites the problem)
+session.json now: {"read": {"pi
+## second grind:
+grind: cannot record the session in ~/.grind-tui/session.json: it is not valid (EOF while parsing a string at line 1 column 13); delete it if no grind is runnin
+g
+[second grind exited 1]
+boards alive: 1
+## F4: restore a valid session, reopen two-sum, kill -9 the board, start grind code
+session.json after kill -9: {"read":{"pid":13613},"write":null,"problem":"two-sum"}
+grind code pane:
+Waiting for grind…

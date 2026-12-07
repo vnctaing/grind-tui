@@ -144,7 +144,9 @@ fn drive(editor: &str, swap: &Swap, socket: Option<&Path>) -> std::io::Result<()
             Step::Done => return Ok(()),
             Step::Stay => {}
             Step::Say(message) => {
-                showing = None;
+                if showing.take().is_some() {
+                    session::set_open(None);
+                }
                 if said != Some(message) {
                     println!("{message}");
                     said = Some(message);
@@ -153,11 +155,13 @@ fn drive(editor: &str, swap: &Swap, socket: Option<&Path>) -> std::io::Result<()
             Step::Open(slug) => {
                 let file = seed(&catalog, &slug);
                 child = open(editor, swap, socket, &file)?;
+                session::set_open(Some(&slug));
                 showing = Some(slug);
                 said = None;
             }
             Step::Switch(slug) => {
                 if switch(editor, swap, &seed(&catalog, &slug)) {
+                    session::set_open(Some(&slug));
                     showing = Some(slug);
                 }
             }

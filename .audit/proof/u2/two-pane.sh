@@ -81,7 +81,7 @@ else
   shot code-still-two-sum g:0.0 0.2
   say "stub editor: Enter (user quits it)"
   keys g:0.0 Enter
-  shot code-reopened g:0.0 1
+  shot code-reopened g:0.0 1; shot board-after-reopen g:0.1 0.2
   say "stub editor: Enter again, board still on valid-parentheses"
   keys g:0.0 Enter
   shot code-exits g:0.0 1

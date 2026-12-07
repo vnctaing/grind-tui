@@ -80,7 +80,7 @@ Pick a problem in grind
 ││ Output: [1,2]                                                                                            │
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Tests ───────────────────────────────────────────────────────── watching ~/.grind-tui/two-sum.js · o hide ╮
-│✗ 0/17 passed  48ms · 14:52:14                                                                             │
+│✗ 0/17 passed  50ms · 14:56:23                                                                             │
 │case 1 (example)                                                                                           │
 │  nums     = [2,7,11,15]                                                                                   │
 │  target   = 9                                                                                             │
@@ -115,7 +115,7 @@ stub-editor has two-sum.js open. Press Enter to quit.
 ### board: b, then open valid-parentheses
 === 6 board-valid-parentheses (pane g:0.1)
  20  Valid Parentheses  Easy   TODO
-✎ writing valid-parentheses in stub-editor
+quit stub-editor to switch to valid-parentheses
 ╭ Description ────────────────────────────────────────────────────────────────────────────────────── p hide ╮
 │Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input    │
 │string is valid.                                                                                           │
@@ -136,7 +136,7 @@ stub-editor has two-sum.js open. Press Enter to quit.
 │                                                                                                           │
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Tests ─────────────────────────────────────────────── watching ~/.grind-tui/valid-parentheses.js · o hide ╮
-│✗ 0/18 passed  48ms · 14:52:17                                                                             │
+│✗ 0/18 passed  46ms · 14:56:27                                                                             │
 │case 1 (example)                                                                                           │
 │  s        = "()"                                                                                          │
 │  expected   true                                                                                          │
@@ -175,8 +175,59 @@ Pick a problem in grind
 stub-editor has two-sum.js open. Press Enter to quit.
 
 stub-editor has valid-parentheses.js open. Press Enter to quit.
+=== 9 board-after-reopen (pane g:0.1)
+ 20  Valid Parentheses  Easy   TODO
+✎ writing valid-parentheses in stub-editor
+╭ Description ────────────────────────────────────────────────────────────────────────────────────── p hide ╮
+│Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input    │
+│string is valid.                                                                                           │
+│                                                                                                           │
+│An input string is valid if:                                                                               │
+│                                                                                                           │
+│• Open brackets must be closed by the same type of brackets.                                               │
+│• Open brackets must be closed in the correct order.                                                       │
+│• Every close bracket has a corresponding open bracket of the same type.                                   │
+│                                                                                                           │
+│ Example 1:                                                                                                │
+│                                                                                                           │
+│Input: s = "()"                                                                                            │
+│                                                                                                           │
+│Output: true                                                                                               │
+│                                                                                                           │
+│ Example 2:                                                                                                │
+│                                                                                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭ Tests ─────────────────────────────────────────────── watching ~/.grind-tui/valid-parentheses.js · o hide ╮
+│✗ 0/18 passed  46ms · 14:56:27                                                                             │
+│case 1 (example)                                                                                           │
+│  s        = "()"                                                                                          │
+│  expected   true                                                                                          │
+│  got        undefined                                                                                     │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+│                                                                                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code
 ### stub editor: Enter again, board still on valid-parentheses
-=== 9 code-exits (pane g:0.0)
+=== 10 code-exits (pane g:0.0)
 Waiting for grind…
 Pick a problem in grind
 stub-editor has two-sum.js open. Press Enter to quit.
@@ -187,7 +238,7 @@ stub-editor has valid-parentheses.js open. Press Enter to quit.
 ### session.json after grind code exited:
 {
   "read": {
-    "pid": 11165
+    "pid": 13681
   },
   "write": null,
   "problem": "valid-parentheses"

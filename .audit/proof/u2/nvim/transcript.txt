@@ -80,7 +80,7 @@ Pick a problem in grind
 ││ Output: [1,2]                                                                                            │
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Tests ───────────────────────────────────────────────────────── watching ~/.grind-tui/two-sum.js · o hide ╮
-│✗ 0/17 passed  49ms · 14:51:50                                                                             │
+│✗ 0/17 passed  47ms · 14:55:36                                                                             │
 │case 1 (example)                                                                                           │
 │  nums     = [2,7,11,15]                                                                                   │
 │  target   = 9                                                                                             │
@@ -233,7 +233,7 @@ buffer: two-sum.js
 │                                                                                                           │
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Tests ─────────────────────────────────────────────── watching ~/.grind-tui/valid-parentheses.js · o hide ╮
-│✗ 0/18 passed  48ms · 14:51:55                                                                             │
+│✗ 0/18 passed  48ms · 14:55:41                                                                             │
 │case 1 (example)                                                                                           │
 │  s        = "()"                                                                                          │
 │  expected   true                                                                                          │
@@ -412,7 +412,7 @@ var isValid = function(s) {
 │• 1 <= s.length <= 10^4                                                                                    │
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Tests ─────────────────────────────────────────────── watching ~/.grind-tui/valid-parentheses.js · o hide ╮
-│✓ 18/18 passed  96ms · 14:51:59                                                                            │
+│✓ 18/18 passed  91ms · 14:55:47                                                                            │
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code
 ### a second grind code in a third pane
@@ -427,7 +427,7 @@ Pick a problem in grind
 ### session.json after grind code exited:
 {
   "read": {
-    "pid": 10923
+    "pid": 13028
   },
   "write": null,
   "problem": "valid-parentheses"

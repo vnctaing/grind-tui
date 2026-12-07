@@ -3,7 +3,7 @@ use super::markdown::render_markdown;
 use super::theme::{self, fitted_help_line, panel, t};
 use crate::catalog::{Body, Problem};
 use crate::runner::{Failure, Outcome, Report, Timing, Verdict};
-use crate::session::Session;
+use crate::session::{Session, Swap};
 use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Modifier, Style},
@@ -66,6 +66,9 @@ pub(crate) const CODE_COMMAND: &str = "grind code";
 
 fn banner(session: &Session) -> Line<'static> {
     match (&session.write, &session.problem) {
+        (Some(write), Some(slug)) if write.swap == Swap::Restart && write.open.as_ref().is_some_and(|open| open != slug) => {
+            Line::from(Span::styled(format!("quit {} to switch to {slug}", write.editor), Style::default().fg(t::YELLOW)))
+        }
         (Some(write), Some(slug)) => Line::from(Span::styled(
             format!("✎ writing {slug} in {}", write.editor),
             Style::default().fg(t::MINT),
@@ -340,7 +343,7 @@ mod tests {
     use crate::state::AppState;
     use crate::runner::ClockTime;
     use crate::tui::app::{Collapsed, ListFilter, Page};
-    use crate::session::{Swap, WritePeer};
+    use crate::session::WritePeer;
     use std::time::Duration;
     use ratatui::{backend::TestBackend, buffer::Buffer, style::Color, Terminal};
 
@@ -566,7 +569,7 @@ mod tests {
     fn live_writer(pid: u32) -> Session {
         Session {
             read: None,
-            write: Some(WritePeer { pid, editor: "nvim".into(), swap: Swap::Restart }),
+            write: Some(WritePeer { pid, editor: "nvim".into(), swap: Swap::Restart, open: Some("two-sum".into()) }),
             problem: Some("two-sum".into()),
         }
     }
@@ -582,6 +585,26 @@ mod tests {
         assert_eq!(banner_row(&buf), ("Run grind code in another pane to start coding · Y copy".into(), t::YELLOW));
         assert_eq!(buf[(4, 1)].fg, t::CYAN, "the command stands out");
         assert!(!text(&buf).contains("grind edit"));
+    }
+
+    #[test]
+    fn an_editor_that_cannot_switch_in_place_is_told_to_quit_to_follow_the_board() {
+        let mut app = app_on("valid-parentheses");
+        let writer = |swap: Swap, open: Option<&str>| Session {
+            read: None,
+            write: Some(WritePeer { pid: 1, editor: "vim".into(), swap, open: open.map(str::to_owned) }),
+            problem: Some("valid-parentheses".into()),
+        };
+        let cases = [
+            (writer(Swap::Restart, Some("two-sum")), "quit vim to switch to valid-parentheses", t::YELLOW),
+            (writer(Swap::Restart, Some("valid-parentheses")), "✎ writing valid-parentheses in vim", t::MINT),
+            (writer(Swap::Restart, None), "✎ writing valid-parentheses in vim", t::MINT),
+            (writer(Swap::Cli { program: "code -r".into() }, Some("two-sum")), "✎ writing valid-parentheses in vim", t::MINT),
+        ];
+        for (session, banner, colour) in cases {
+            app.session = session;
+            assert_eq!(banner_row(&render(&mut app, 80, 24)), (banner.into(), colour));
+        }
     }
 
     #[test]
