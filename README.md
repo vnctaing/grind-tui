@@ -1,122 +1,142 @@
 # grind-tui
 
-A terminal UI for LeetCode built with Rust. Fetch problems, browse with search and filters, open solutions in your editor, run tests, and submit—all without leaving the terminal.
+Practise Grind 75 and NeetCode 150 in your terminal, offline, in JavaScript.
 
-<img src="https://github.com/user-attachments/assets/029edfa6-7dfb-47f2-9a98-8e0155312ffd" alt="Demo of the TUI" width="350">
+`grind` shows the problem and runs its tests. `grind code` opens your editor beside it. Save the file and the result shows up in the board.
+
+```
+┌ grind ─────────────────────────────┐┌ grind code ───────────────────────┐
+│ 20 Valid Parentheses  Easy         ││ var isValid = function(s) {       │
+│ ✎ writing valid-parentheses in nvim││   const stack = [];               │
+│                                    ││   ...                             │
+│ Description                        ││                                   │
+│ Given a string s containing ...    ││                                   │
+│                                    ││                                   │
+│ Tests                              ││                                   │
+│ ✓ 18/18 passed  94ms · 15:07:38    ││ :w                                │
+└────────────────────────────────────┘└───────────────────────────────────┘
+```
 
 ## Features
 
-- Browse all LeetCode problems with real-time filtering by difficulty, title, or ID
-- Open problems in your editor (nvim, vim, Cursor, VSCode) with auto-sync on save
-- Run test cases and submit solutions directly from the TUI
-- Persists solved problems and last opened problem
-- JavaScript only: each solution is `~/.grind-tui/<slug>.js`, seeded with the LeetCode starter
-- Color-coded output with element-level diff highlighting on test failures
+- **167 problems**: Grind 75 and NeetCode 150, with their statements and JavaScript starter code built in.
+- **Offline tests**: 160 problems have a test suite of 10 to 20 cases that runs on your machine. The 7 premium NeetCode problems have none.
+- **Two panes**: pick a problem in `grind`, write it in `grind code`. Your editor follows the problem you open.
+- **Run on save**: saving the solution file runs its tests. The result shows the first failing case, with expected and actual values and where they first differ.
+- **Go to any number**: type a LeetCode number, such as `1` then Enter, to open that problem. Numbers outside the two lists open a page with the title, difficulty and LeetCode link.
 
 ## Install
 
-### Homebrew (recommended)
+Requires [Node.js](https://nodejs.org) 20 or newer, which runs your solutions.
 
-```bash
-brew tap vnctaing/tap
-brew install grind-tui
-```
-
-### Cargo
-
-```bash
-cargo install grind-tui
-```
-
-### Build from source
+Build from source:
 
 ```bash
 git clone https://github.com/vnctaing/grind-tui.git
 cd grind-tui
 cargo build --release
-sudo cp target/release/grind /usr/local/bin/grind
+cp target/release/grind ~/.local/bin/   # or any folder on your PATH
 ```
 
-## Setup
+Homebrew (`brew install vnctaing/tap/grind-tui`) still ships an older release without `grind code` or offline tests.
 
-Run setup once to authenticate with LeetCode:
+## Quick start
+
+Split your terminal into two panes (in tmux, Herdr, iTerm2 or any multiplexer).
+
+1. In the left pane, start the board:
+
+   ```bash
+   grind
+   ```
+
+2. In the right pane, start the editor pane:
+
+   ```bash
+   grind code
+   ```
+
+3. In `grind`, open a problem: move with `j`/`k` and press Enter, or type its number and press Enter.
+4. Your editor opens the solution file in the right pane. Write the solution and save.
+5. The Tests panel in `grind` shows the result.
+
+Open another problem in `grind` and the editor switches to it.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `grind` | Open the board. |
+| `grind <slug>` | Open the board on one problem, for example `grind two-sum`. |
+| `grind --list grind75` | Show only Grind 75 (`all`, `grind75` or `neetcode150`). |
+| `grind --difficulty easy` | Show only one difficulty (`easy`, `medium` or `hard`). |
+| `grind code` | Run your editor on the problem open in `grind`. |
+| `grind test <slug>` | Run a problem's tests and print the result. Takes a slug or a path to a `.js` file. |
+
+Only one `grind` and one `grind code` run at a time. A second one refuses to start.
+
+## Keys
+
+**List**
+
+| Key | Action |
+|---|---|
+| `j` / `k` | Move down / up |
+| `Enter` | Open the problem |
+| `/` | Search by title or number |
+| `Esc` | Clear the search |
+| `0`-`9` | Go to a LeetCode number (Enter opens, Esc cancels) |
+| `t` | Switch list: all, Grind 75, NeetCode 150 |
+| `x` | Mark solved |
+| `q` | Quit |
+
+**Problem**
+
+| Key | Action |
+|---|---|
+| `r` | Run the tests |
+| `Tab` | Move focus between the description and the tests |
+| `p` / `o` | Hide or show the description / the tests |
+| `x` | Mark solved or unsolved |
+| `Y` | Copy `grind code` to the clipboard |
+| `0`-`9` | Go to a LeetCode number |
+| `b` | Back to the list |
+| `q` | Quit |
+
+## Editors
+
+`grind code` picks its editor from `$VISUAL`, then `$EDITOR`, then the first terminal editor in `~/.grind-tui/editors.json`, then `nvim`.
+
+How the editor follows the problem open in `grind`:
+
+| Editor | Switching problems |
+|---|---|
+| nvim | The new file opens in the running nvim. |
+| VS Code, Cursor, Zed, Sublime, emacsclient | The new file opens in the running editor window. |
+| Any other editor (vim, helix, nano, ...) | `grind` shows "quit vim to switch". When you quit, `grind code` reopens on the new problem. |
+
+To stop `grind code`, quit the editor while `grind` still shows the same problem. Ctrl-C also works, except while a terminal editor such as nvim has the pane, because the editor receives it.
+
+## Files
+
+Everything lives in `~/.grind-tui/`:
+
+| File | Contents |
+|---|---|
+| `<slug>.js` | Your solution, created with the starter code the first time you open the problem. |
+| `state.json` | Solved problems and the last problem you opened. |
+| `session.json` | Which `grind` and `grind code` are running, and the open problem. |
+| `editors.json` | Editor commands. |
+
+## Development
 
 ```bash
-grind setup
+cargo test                                   # Rust tests
+node scripts/tests.mjs check                 # check every offline suite
+node scripts/tests.mjs run two-sum my.js     # run one suite against a file
 ```
 
-Follow the prompts to:
-1. Log into LeetCode in Chrome
-2. Open DevTools (Cmd+Option+I)
-3. Navigate to Application → Cookies → https://leetcode.com
-4. Copy your `LEETCODE_SESSION` and `csrftoken` values
-
-Credentials are saved to `~/.grind-tui/session.json`.
-
-## Usage
-
-Launch the TUI:
-
-```bash
-grind
-```
-
-Filter by difficulty:
-
-```bash
-grind --filter easy
-grind --filter medium
-grind --filter hard
-```
-
-Logout (removes saved credentials):
-
-```bash
-grind logout
-```
-
-## Keybindings
-
-**List Page:**
-- `j`/`↓` — Move down
-- `k`/`↑` — Move up
-- `/` — Search by title or problem ID
-- `Enter` — Open problem
-- `q` — Quit
-
-**Problem Page:**
-- `Tab` — Cycle through panels (description, code, output)
-- `e`, `v`, `C`, `V` — Open in nvim, vim, Cursor, or VSCode
-- `y` — Force sync from detached editor
-- `Y` — Copy command to open in new editor tab
-- `r` — Run test cases
-- `s` — Submit solution
-- `c` — Collapse/expand code panel
-- `o` — Collapse/expand output panel
-- `p` — Toggle problem description collapse
-- `j`/`k` — Scroll within focused panel
-- `b` — Back to list
-- `q` — Quit
-
-## Config
-
-Editor bindings and other settings are stored in `~/.grind-tui/`. Customize editor commands by editing `~/.grind-tui/editors.json`:
-
-```json
-[
-  {"name": "nvim", "key": "e", "command": "nvim", "detach": false},
-  {"name": "vim", "key": "v", "command": "vim", "detach": false},
-  {"name": "Cursor", "key": "C", "command": "cursor", "detach": true},
-  {"name": "VSCode", "key": "V", "command": "code", "detach": true}
-]
-```
-
-Set `detach: true` for editors that spawn asynchronously (Cursor, VSCode). When detached, the TUI watches your file for changes and auto-syncs.
-
-## Requirements
-
-- Active LeetCode account
-- Cookie access from Chrome DevTools
+Suites live in `data/tests/<slug>.json`, with a reference solution in `scripts/refs/<slug>.js`. Expected outputs come from running the reference, and `check` makes sure the reference passes and the empty starter fails.
 
 ## License
 
