@@ -30,7 +30,7 @@ pub(super) fn draw_problem_page(f: &mut Frame, app: &App, view: &ProblemView) {
     .split(area);
     draw_top_bar(f, rows[0], app, view, problem);
     f.render_widget(Paragraph::new(banner(&app.session)), rows[1]);
-    draw_body(f, rows[2], view, problem);
+    draw_body(f, rows[2], view, problem, app.session.write.is_some());
     let footer = if view.message.is_empty() {
         Paragraph::new(fitted_help_line(&problem_keys(app, view), rows[3].width))
     } else {
@@ -82,8 +82,12 @@ fn banner(session: &Session) -> Line<'static> {
     }
 }
 
-fn draw_body(f: &mut Frame, area: Rect, view: &ProblemView, problem: &Problem) {
-    let lines = run_lines(&view.run, &problem.slug);
+fn draw_body(f: &mut Frame, area: Rect, view: &ProblemView, problem: &Problem, editor_attached: bool) {
+    let mut lines = run_lines(&view.run, &problem.slug);
+    if !editor_attached {
+        let guide = start_coding_lines();
+        lines = if lines.is_empty() { guide } else { [guide, vec![Line::default()], lines].concat() };
+    }
     let tests_h = if view.collapsed.output {
         Constraint::Length(1)
     } else if failed_run(&view.run) {
@@ -193,6 +197,25 @@ fn watched_label(file: &str, width: u16) -> String {
         .find(|label| label.chars().count() <= room)
         .map(|label| format!("{label} · "))
         .unwrap_or_default()
+}
+
+/// Shown in the Tests panel until `grind code` attaches, so a reader knows how to start solving.
+fn start_coding_lines() -> Vec<Line<'static>> {
+    let step = |n: &str, rest: Vec<Span<'static>>| {
+        Line::from([vec![Span::styled(format!("  {n}  "), Style::default().fg(t::CYAN).add_modifier(Modifier::BOLD))], rest].concat())
+    };
+    let fg = |text: &str| Span::styled(text.to_owned(), Style::default().fg(t::FG));
+    vec![
+        Line::from(Span::styled("No editor attached. To solve this problem:", Style::default().fg(t::YELLOW).add_modifier(Modifier::BOLD))),
+        Line::default(),
+        step("1", vec![fg("Open a new terminal or pane")]),
+        step("2", vec![
+            fg("Run "),
+            Span::styled(CODE_COMMAND, Style::default().fg(t::CYAN).add_modifier(Modifier::BOLD)),
+            Span::styled("   Y copies it", Style::default().fg(t::MUTED)),
+        ]),
+        step("3", vec![fg("Write your solution there. Every save runs these tests.")]),
+    ]
 }
 
 fn run_lines(run: &RunState, slug: &str) -> Vec<Line<'static>> {
@@ -579,6 +602,22 @@ mod tests {
     }
 
     #[test]
+    fn with_no_editor_open_the_tests_panel_explains_how_to_start_coding() {
+        let mut app = app_on("two-sum");
+        view_mut(&mut app).run = RunState::Done(fail(Verdict::TimedOut, vec![]));
+        let buf = render(&mut app, 80, 30);
+        let (top, bottom) = tests_panel_rows(&buf);
+        let panel = rows(&buf)[top..=bottom].join("\n");
+        assert!(panel.contains("✗"), "the starter's result stays below the guide\n{panel}");
+        for want in ["No editor attached", "Open a new terminal or pane", "Run grind code", "Y copies it", "Every save runs these tests"] {
+            assert!(panel.contains(want), "{want:?} missing from\n{panel}");
+        }
+        app.session = live_writer(std::process::id());
+        let buf = render(&mut app, 80, 24);
+        assert!(!text(&buf).contains("No editor attached"), "the guide goes away once grind code attaches");
+    }
+
+    #[test]
     fn with_no_editor_open_the_banner_says_to_run_grind_code() {
         let mut app = app_on("two-sum");
         let buf = render(&mut app, 80, 24);
@@ -646,6 +685,7 @@ mod tests {
     #[test]
     fn the_tests_panel_is_compact_on_pass_and_tall_on_failure() {
         let mut app = app_on("two-sum");
+        app.session = live_writer(std::process::id());
         let height = |app: &mut App| {
             let (top, bottom) = tests_panel_rows(&render(app, 140, 40));
             bottom - top + 1
@@ -842,6 +882,7 @@ mod tests {
     #[test]
     fn a_failure_is_readable_at_80_columns() {
         let mut app = app_on("two-sum");
+        app.session = live_writer(std::process::id());
         view_mut(&mut app).run = RunState::Done(fail(Verdict::Wrong { got: "[0,0]".into(), difference: None }, vec![]));
         let screen = text(&render(&mut app, 80, 24));
         for needle in ["✗ 11/15 passed", "expected   [0,1]", "got        [0,0]"] {
