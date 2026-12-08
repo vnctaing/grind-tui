@@ -6,7 +6,7 @@ mod session;
 mod state;
 mod tui;
 
-use catalog::{Catalog, Difficulty, ListId};
+use catalog::{Catalog, Difficulty, Index, ListId, ProblemId};
 use clap::{Parser, Subcommand, ValueEnum};
 use runner::Suites;
 use state::AppState;
@@ -17,7 +17,7 @@ use tui::{App, ListFilter};
 #[command(name = "grind", version, about = "grind-tui: Grind 75 and NeetCode 150 in your terminal, offline")]
 #[command(args_conflicts_with_subcommands = true)]
 struct Cli {
-    #[arg(value_name = "PROBLEM", help = "Open this problem's page (a slug such as two-sum)")]
+    #[arg(value_name = "PROBLEM", help = "Open this problem's page: a slug (two-sum) or a LeetCode number (1)")]
     problem: Option<String>,
     #[arg(long, value_enum, default_value_t = ListArg::All, help = "List to show on launch")]
     list: ListArg,
@@ -31,7 +31,7 @@ struct Cli {
 enum Command {
     #[command(about = "Run a problem's offline tests and print the result")]
     Test {
-        #[arg(value_name = "PROBLEM", help = "A slug (two-sum) or a path to its .js solution file")]
+        #[arg(value_name = "PROBLEM", help = "A slug (two-sum), a LeetCode number (1) or a path to its .js solution file")]
         problem: String,
     },
     #[command(about = "Edit the problem open in grind, following it as grind moves ($VISUAL, $EDITOR, editors.json, else nvim)")]
@@ -79,8 +79,17 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
         None => {}
     }
     let catalog = Catalog::embedded();
-    let open = match cli.problem.as_deref().map(|slug| cli::find_problem(&catalog, slug)).transpose() {
+    let mut unlisted = None;
+    let open = match cli.problem.as_deref().map(|name| cli::find_problem(&catalog, name)).transpose() {
         Ok(open) => open,
+        Err(cli::Usage::NotInLists(n)) if Index::embedded().get(ProblemId(n)).is_some() => {
+            unlisted = Some(ProblemId(n));
+            None
+        }
+        Err(cli::Usage::NotInLists(n)) => {
+            eprintln!("grind: LeetCode has no problem #{n}.");
+            return Ok(ExitCode::from(2));
+        }
         Err(usage) => {
             eprintln!("{usage}");
             return Ok(ExitCode::from(2));
@@ -103,6 +112,9 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
         };
         app.list_state.select(Some(row));
         app.open_selected();
+    }
+    if let Some(id) = unlisted {
+        app.go_to(id);
     }
     tui::run(&mut app)?;
 

@@ -67,12 +67,12 @@ Open another problem in `grind` and the editor switches to it.
 | Command | What it does |
 |---|---|
 | `grind` | Open the board. |
-| `grind <slug>` | Open the board on one problem, for example `grind two-sum`. |
+| `grind <slug or number>` | Open the board on one problem, for example `grind two-sum` or `grind 1`. |
 | `grind --list grind75` | Show only Grind 75 (`all`, `grind75` or `neetcode150`). |
 | `grind --difficulty easy` | Show only one difficulty (`easy`, `medium` or `hard`). |
 | `grind code` | Run your editor on the problem open in `grind`. |
 | `grind code --editor hx` | Same, with a chosen editor for this session. |
-| `grind test <slug>` | Run a problem's tests and print the result. Takes a slug or a path to a `.js` file. |
+| `grind test <slug>` | Run a problem's tests and print the result. Takes a slug, a LeetCode number or a path to a `.js` file. |
 
 Only one `grind` and one `grind code` run at a time. A second one refuses to start.
 

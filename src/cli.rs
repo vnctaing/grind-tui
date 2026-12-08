@@ -1,4 +1,4 @@
-use crate::catalog::Catalog;
+use crate::catalog::{Catalog, ProblemId};
 use crate::runner::{Outcome, Report, Suites};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -13,6 +13,7 @@ pub struct Request<'a> {
 #[derive(Debug, PartialEq)]
 pub enum Usage {
     UnknownProblem(String),
+    NotInLists(u32),
     NoSuite(String),
     MissingFile(PathBuf),
 }
@@ -21,6 +22,7 @@ impl fmt::Display for Usage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Usage::UnknownProblem(slug) => write!(f, "grind: no problem named {slug} in the catalog."),
+            Usage::NotInLists(n) => write!(f, "grind: LeetCode #{n} is not in Grind 75 or NeetCode 150, so it has no offline tests."),
             Usage::NoSuite(slug) => write!(f, "grind: {slug} has no offline test suite yet."),
             Usage::MissingFile(file) => write!(f, "grind: {} does not exist.", file.display()),
         }
@@ -32,11 +34,13 @@ pub fn resolve<'a>(arg: &str, config_dir: &Path, catalog: &Catalog, suites: &'a 
     let is_path = as_path.extension().is_some_and(|ext| ext == "js");
     let (slug, file) = if is_path {
         let stem = as_path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        find_problem(catalog, &stem)?;
         (stem, as_path.to_path_buf())
     } else {
-        (arg.to_string(), config_dir.join(format!("{arg}.js")))
+        let slug = catalog.problems()[find_problem(catalog, arg)?].slug.clone();
+        let file = config_dir.join(format!("{slug}.js"));
+        (slug, file)
     };
-    find_problem(catalog, &slug)?;
     let suite = suites.get(&slug).ok_or_else(|| Usage::NoSuite(slug.clone()))?;
     if !file.is_file() {
         return Err(Usage::MissingFile(file));
@@ -44,8 +48,12 @@ pub fn resolve<'a>(arg: &str, config_dir: &Path, catalog: &Catalog, suites: &'a 
     Ok(Request { slug, file, suite })
 }
 
-pub fn find_problem(catalog: &Catalog, slug: &str) -> Result<usize, Usage> {
-    catalog.problems().iter().position(|p| p.slug == slug).ok_or_else(|| Usage::UnknownProblem(slug.into()))
+/// A problem named by its slug (two-sum) or its LeetCode number (1).
+pub fn find_problem(catalog: &Catalog, name: &str) -> Result<usize, Usage> {
+    if let Ok(n) = name.parse::<u32>() {
+        return catalog.position(ProblemId(n)).ok_or(Usage::NotInLists(n));
+    }
+    catalog.problems().iter().position(|p| p.slug == name).ok_or_else(|| Usage::UnknownProblem(name.into()))
 }
 
 #[derive(serde::Deserialize)]
@@ -132,6 +140,14 @@ mod tests {
         let idx = find_problem(&catalog, "two-sum").unwrap();
         assert_eq!(catalog.problems()[idx].title, "Two Sum");
         assert_eq!(find_problem(&catalog, "nope"), Err(Usage::UnknownProblem("nope".into())));
+    }
+
+    #[test]
+    fn a_leetcode_number_names_its_catalog_problem() {
+        let catalog = Catalog::embedded();
+        assert_eq!(catalog.problems()[find_problem(&catalog, "21").unwrap()].slug, "merge-two-sorted-lists");
+        assert_eq!(find_problem(&catalog, "6"), Err(Usage::NotInLists(6)));
+        assert_eq!(run("1"), Err(Usage::MissingFile(config_dir().join("two-sum.js"))));
     }
 
     #[test]
