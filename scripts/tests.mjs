@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const MIN_CASES = 10;
@@ -28,8 +29,7 @@ const paths = {
 const catalog = JSON.parse(fs.readFileSync(paths.catalog, 'utf8'));
 const problems = new Map(catalog.problems.map((p) => [p.slug, p]));
 
-const OUTPUT_RE = /^\s*(?:\*\*)?Output:?(?:\*\*)?:?[ \t]*(.+)$/gm;
-const DESIGN_OUTPUT_RE = /^\s*(?:\*\*)?Output(?:\*\*)?\s*\n\s*(\[.*\])\s*$/gm;
+const OUTPUT_RE = /^\s*(?:\*\*)?Output:?(?:\*\*)?:?[ \t]*(.*)$/;
 const INPUT_RE = /^\s*(?:\*\*)?Input:?(?:\*\*)?:?[ \t]*(.+)$/gm;
 
 function shapeOf(starter) {
@@ -39,12 +39,34 @@ function shapeOf(starter) {
   return 'function';
 }
 
+function parsesAsJson(text) {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function exampleOutputs(desc) {
+  const lines = desc.split('\n');
+  const outputs = [];
+  lines.forEach((line, i) => {
+    const m = line.match(OUTPUT_RE);
+    if (!m) return;
+    if (m[1].trim()) return outputs.push(m[1].trim());
+    const rest = lines.slice(i + 1).map((l) => l.trim());
+    let j = rest.findIndex(Boolean);
+    if (j < 0) return;
+    let text = rest[j];
+    while (!parsesAsJson(text) && rest[++j]) text += rest[j];
+    outputs.push(text);
+  });
+  return outputs;
+}
+
 function parseExamples(problem) {
-  const kind = shapeOf(problem.body.starter);
-  const desc = problem.body.description;
-  const outputs = kind === 'design'
-    ? [...desc.matchAll(DESIGN_OUTPUT_RE)].map((m) => m[1])
-    : [...desc.matchAll(OUTPUT_RE)].map((m) => m[1].trim()).filter(Boolean);
+  const outputs = exampleOutputs(problem.body.description);
   const lines = problem.examples.split('\n').filter((l) => l.trim() !== '');
   if (outputs.length === 0 || lines.length % outputs.length !== 0) {
     throw new Error(`cannot split ${lines.length} example input lines across ${outputs.length} outputs`);
@@ -200,6 +222,26 @@ function unreachedTreeValues(levelOrder) {
   return lost.length ? lost : null;
 }
 
+function referenceOutput(slug, entry, args) {
+  const ctx = vm.createContext({ args });
+  vm.runInContext(fs.readFileSync(path.join(paths.refs, `${slug}.js`), 'utf8'), ctx, { timeout: WALL_CLOCK_MS });
+  return vm.runInContext(`${entry}(...args)`, ctx, { timeout: WALL_CLOCK_MS });
+}
+
+function exhaustiveProblem(suite, cases) {
+  if (!fs.existsSync(path.join(paths.refs, `${suite.slug}.js`))) return 'needs the reference to show the next input does not fit';
+  const ns = cases.map((c) => c.in);
+  if (suite.kind !== 'function' || !ns.every((args) => args.length === 1 && Number.isInteger(args[0]))) {
+    return 'only a function suite whose one input is an integer can be exhaustive';
+  }
+  const sorted = ns.map(([n]) => n).sort((a, b) => a - b);
+  if (sorted.some((n, i) => i > 0 && n !== sorted[i - 1] + 1)) return `inputs ${JSON.stringify(sorted)} leave gaps`;
+  const next = sorted[sorted.length - 1] + 1;
+  const bytes = Buffer.byteLength(JSON.stringify({ in: [next], out: referenceOutput(suite.slug, suite.entry, [next]) }));
+  if (bytes <= MAX_CASE_BYTES) return `n=${next} still fits (${bytes} bytes), so the cases do not cover every input that fits`;
+  return null;
+}
+
 function checkSlug(slug, tmp) {
   const errors = [];
   const fail = (gate, msg) => errors.push(`gate ${gate} ${msg}`);
@@ -257,7 +299,12 @@ function checkSlug(slug, tmp) {
     });
   });
 
-  if (cases.length < MIN_CASES || cases.length > MAX_CASES) fail(3, `${cases.length} cases, need ${MIN_CASES} to ${MAX_CASES}`);
+  if (suite.exhaustive !== undefined) {
+    const why = suite.exhaustive === true ? exhaustiveProblem(suite, cases) : 'must be true when present';
+    if (why) fail(3, `"exhaustive": ${why}`);
+  }
+  const minCases = suite.exhaustive === true ? 1 : MIN_CASES;
+  if (cases.length < minCases || cases.length > MAX_CASES) fail(3, `${cases.length} cases, need ${minCases} to ${MAX_CASES}`);
   const seen = new Map();
   cases.forEach((c, i) => {
     const bytes = Buffer.byteLength(JSON.stringify(c));

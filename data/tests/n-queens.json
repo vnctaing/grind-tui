@@ -6,6 +6,7 @@
   "params": null,
   "output": "json",
   "check": "unordered",
+  "exhaustive": true,
   "cases": [
     {"in":[4],"out":[[".Q..","...Q","Q...","..Q."],["..Q.","Q...","...Q",".Q.."]],"example":true},
     {"in":[1],"out":[["Q"]],"example":true},

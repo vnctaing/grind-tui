@@ -5,7 +5,8 @@
   "inputs": ["n"],
   "params": null,
   "output": "json",
-  "check": "exact",
+  "check": "unordered",
+  "exhaustive": true,
   "cases": [
     {"in":[3],"out":["((()))","(()())","(())()","()(())","()()()"],"example":true},
     {"in":[1],"out":["()"],"example":true},

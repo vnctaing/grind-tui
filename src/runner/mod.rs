@@ -397,8 +397,13 @@ mod tests {
     }
 
     #[test]
-    fn the_embedded_bundle_stays_within_the_phase_one_budget() {
-        assert!(SUITES_JSON.len() < 400 * 1024, "{} bytes embedded", SUITES_JSON.len());
+    fn the_embedded_bundle_has_room_for_a_suite_per_catalog_problem() {
+        let budget = 640 * 1024;
+        assert!(
+            SUITES_JSON.len() < budget,
+            "{} bytes embedded; the budget is about 3.3 KB a suite for all 167 catalog problems plus 15% slack",
+            SUITES_JSON.len()
+        );
     }
 
     #[test]
@@ -504,6 +509,67 @@ mod tests {
         let suite = suite_of("exact", serde_json::json!([{ "in": [0], "out": 4 }]));
         let Some((_, failure)) = first_failure(&suite, "var f = () => 5;") else { return };
         assert_eq!(wrong(&failure).1, None, "short scalars need no pointer");
+    }
+
+    fn suite_with(head: serde_json::Value, cases: serde_json::Value) -> String {
+        let mut suite = serde_json::json!({ "slug": "two-sum", "kind": "function", "entry": "f", "cases": cases });
+        suite.as_object_mut().unwrap().extend(head.as_object().unwrap().clone());
+        suite.to_string()
+    }
+
+    fn passes(suite: &str, source: &str) -> Option<bool> {
+        let outcome = run_suite(suite, source, WALL_CLOCK)?;
+        Some(matches!(outcome, Outcome::Report(Report::Pass { .. })))
+    }
+
+    const RANDOM_LIST_COPY: &str = "var f = function(head) {\n  const copies = new Map();\n  for (let n = head; n; n = n.next) copies.set(n, new _Node(n.val, null, null));\n  for (let n = head; n; n = n.next) {\n    copies.get(n).next = n.next ? copies.get(n.next) : null;\n    copies.get(n).random = n.random ? copies.get(n.random) : null;\n  }\n  return head ? copies.get(head) : null;\n};";
+
+    #[test]
+    fn a_random_pointer_list_is_compared_by_shape_and_must_be_a_fresh_copy() {
+        let head = serde_json::json!({ "inputs": ["head"], "params": [{ "randomList": 0 }], "output": "randomList" });
+        let list = serde_json::json!([[7, null], [13, 0], [11, 4], [10, 2], [1, 0]]);
+        let suite = suite_with(head, serde_json::json!([{ "in": [list.clone()], "out": list }, { "in": [[]], "out": [] }]));
+        let Some(copy_passes) = passes(&suite, RANDOM_LIST_COPY) else { return };
+        assert!(copy_passes, "a deep copy passes");
+        let Some((_, failure)) = first_failure(&suite, "var f = (head) => head;") else { return };
+        let Verdict::Threw { error } = &failure.verdict else { panic!("{:?}", failure.verdict) };
+        assert!(error.contains("reuses a node from the input"), "{error}");
+        let lazy = "var f = function(head) {\n  const nodes = [];\n  for (let n = head; n; n = n.next) nodes.push(new _Node(n.val, null, n.random));\n  nodes.forEach((n, i) => { n.next = nodes[i + 1] || null; });\n  return nodes[0] || null;\n};";
+        let Some((_, failure)) = first_failure(&suite, lazy) else { return };
+        let Verdict::Threw { error } = &failure.verdict else { panic!("{:?}", failure.verdict) };
+        assert!(error.contains("reuses a node from the input"), "random pointing into the input is caught: {error}");
+        let no_random = "var f = function(head) {\n  const nodes = [];\n  for (let n = head; n; n = n.next) nodes.push(new _Node(n.val, null, null));\n  nodes.forEach((n, i) => { n.next = nodes[i + 1] || null; });\n  return nodes[0] || null;\n};";
+        let Some((_, failure)) = first_failure(&suite, no_random) else { return };
+        assert_eq!(failure.case, 1);
+        assert_eq!(wrong(&failure).0, "[[7,null],[13,null],[11,null],[10,null],[1,null]]");
+    }
+
+    #[test]
+    fn an_in_place_list_result_is_read_back_from_the_argument() {
+        let head = serde_json::json!({ "inputs": ["head"], "params": [{ "list": 0 }], "output": { "arg": 0 } });
+        let suite = suite_with(head, serde_json::json!([{ "in": [[1, 2, 3]], "out": [3, 2, 1] }]));
+        let swap_ends = "var f = function(head) {\n  let tail = head;\n  while (tail.next) tail = tail.next;\n  const v = head.val; head.val = tail.val; tail.val = v;\n};";
+        let Some(swapped) = passes(&suite, swap_ends) else { return };
+        assert!(swapped);
+        let Some((_, failure)) = first_failure(&suite, "var f = () => {};") else { return };
+        assert_eq!(wrong(&failure).0, "[1,2,3]");
+    }
+
+    #[test]
+    fn a_topological_order_check_accepts_any_order_that_respects_every_prerequisite() {
+        let head = serde_json::json!({ "inputs": ["numCourses", "prerequisites"], "check": "topological-order" });
+        let cases = serde_json::json!([{ "in": [4, [[1, 0], [2, 0], [3, 1], [3, 2]]], "out": [0, 1, 2, 3] }, { "in": [2, [[0, 1], [1, 0]]], "out": [] }]);
+        let suite = suite_with(head, cases);
+        let other_order = "var f = (n, pre) => (pre.length === 4 ? [0, 2, 1, 3] : []);";
+        let Some(ok) = passes(&suite, other_order) else { return };
+        assert!(ok, "a different valid order passes");
+        let Some((_, failure)) = first_failure(&suite, "var f = (n, pre) => (pre.length === 4 ? [0, 3, 1, 2] : []);") else { return };
+        assert_eq!(wrong(&failure).1, Some("course 3 comes before its prerequisite 1"));
+        let Some((_, failure)) = first_failure(&suite, "var f = (n, pre) => (pre.length === 4 ? [0, 1, 2] : []);") else { return };
+        assert_eq!(wrong(&failure).1, Some("expected each of the 4 courses exactly once"));
+        let Some((_, failure)) = first_failure(&suite, "var f = (n, pre) => (pre.length === 4 ? [0, 1, 2, 3] : [0, 1]);") else { return };
+        assert_eq!(failure.case, 2);
+        assert_eq!(wrong(&failure).1, Some("expected [] because the prerequisites have a cycle"));
     }
 
     #[test]

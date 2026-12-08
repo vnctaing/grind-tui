@@ -1,0 +1,38 @@
+# A NeetCode-only problem whose answer can come in any valid order: Course Schedule II passes with a queue-based order that differs from the stored one, and an order that breaks a prerequisite fails with the course it broke.
+size 140x40
+write .grind-tui/course-schedule-ii.js
+var findOrder = function(numCourses, prerequisites) {
+  const indegree = new Array(numCourses).fill(0);
+  const after = Array.from({ length: numCourses }, () => []);
+  for (const [course, before] of prerequisites) { indegree[course]++; after[before].push(course); }
+  const queue = [];
+  for (let c = 0; c < numCourses; c++) if (indegree[c] === 0) queue.push(c);
+  const order = [];
+  for (let i = 0; i < queue.length; i++) {
+    order.push(queue[i]);
+    for (const next of after[queue[i]]) if (--indegree[next] === 0) queue.push(next);
+  }
+  return order.length === numCourses ? order : [];
+};
+EOF
+launch
+wait-for 0/167
+key /
+text course schedule ii
+key Esc
+key Enter
+wait-for course-schedule-ii.js
+wait-for ✓ 18/18 ~ 15
+expect ✓ 18/18 passed
+snap any-valid-order-passes
+write .grind-tui/course-schedule-ii.js
+var findOrder = function(numCourses, prerequisites) {
+  return Array.from({ length: numCourses }, (_, i) => i);
+};
+EOF
+key r
+wait-for ✗ ~ 15
+expect course 0 comes before its prerequisite 1
+snap broken-prerequisite-fails
+key q
+expect-exit 0

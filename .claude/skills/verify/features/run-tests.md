@@ -29,7 +29,7 @@ Preconditions:
 - **Timeout.** Write `while (true) {}`, `key r`, `wait-for timed out after 2s ~ 15`.
 - **Load error.** Write unbalanced braces, `key r`, `wait-for could not load two-sum.js ~ 15`.
 - **Second suite.** `key b j Enter` opens Valid Parentheses, seeded with a correct solution; it shows `✓` with no `r`.
-- **No suite.** Search `group anag`, `Esc`, `Enter` opens Group Anagrams, a NeetCode-only problem with no suite; it shows `No tests for this problem yet.` on open, and again after `key r`.
+- **No suite.** Search `meeting rooms`, `Esc`, `Enter` opens Meeting Rooms, a premium problem that never gets a suite; it shows `No tests for this problem yet.` on open, and again after `key r`.
 - **Run on save.** `scenarios/run-on-save.scn`: open Two Sum and `wait-for ✗ 0/17 passed ~ 15` on the starter; then a `write .grind-tui/two-sum.js` step (an external save) with a correct solution, `wait-for ✓ 17/17 ~ 15` with no `r`; then write `return [0, 0]` and `wait-for ✗ ~ 15`, again with no `r`.
 - **Re-run keeps the result.** Same scenario: write a solution that busy-waits 1.5 s at load, `wait-for running… ~ 5`, then `expect ✗ 0/17 passed` and `expect got        [0,0]` (the last result is still there), and `wait-for ─ watching ~/.grind-tui/two-sum.js ~ 15` for the run to end (while running, the hint reads `running… N.Ns · watching …`).
 - **r focuses Tests.** In `run.scn`, after open `expect-ansi 48;2;255;42;109m Description`; after `key r`, `expect-ansi 48;2;255;42;109m Tests`.

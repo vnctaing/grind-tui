@@ -791,8 +791,9 @@ mod tests {
 
     #[test]
     fn saving_a_problem_with_no_suite_runs_nothing() {
-        let mut app = open("group-anagrams");
+        let mut app = open("meeting-rooms");
         let path = view(&mut app).path.clone();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         touch_later(&path, "mine");
         app.poll_disk();
         assert!(matches!(view(&mut app).run, RunState::Idle));
@@ -944,7 +945,7 @@ mod tests {
 
     #[test]
     fn opening_a_problem_without_a_suite_says_so() {
-        let mut app = open_from_list("group anagrams");
+        let mut app = open_from_list("meeting rooms");
         assert!(matches!(view(&mut app).run, RunState::NoTests));
     }
 

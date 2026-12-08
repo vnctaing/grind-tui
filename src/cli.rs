@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn a_problem_without_a_suite_says_so_before_looking_for_the_file() {
-        assert_eq!(run("group-anagrams"), Err(Usage::NoSuite("group-anagrams".into())));
+        assert_eq!(run("meeting-rooms"), Err(Usage::NoSuite("meeting-rooms".into())));
     }
 
     #[test]

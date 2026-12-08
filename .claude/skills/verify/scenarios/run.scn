@@ -73,10 +73,10 @@ expect ✓
 snap second-suite
 key b
 key /
-text group anag
+text meeting rooms
 key Esc
 key Enter
-wait-for group-anagrams.js
+wait-for meeting-rooms.js
 expect No tests for this problem yet.
 reject passed
 reject running

@@ -22,10 +22,17 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     this.left = left === undefined ? null : left;
     this.right = right === undefined ? null : right;
   }
-  function _Node(val, neighbors) {
-    this.val = val === undefined ? 0 : val;
-    this.neighbors = neighbors === undefined ? [] : neighbors;
-  }
+  const usesRandomList = (suite.params || []).some((p) => p !== null && typeof p === 'object' && 'randomList' in p);
+  const _Node = usesRandomList
+    ? function _Node(val, next, random) {
+      this.val = val === undefined ? 0 : val;
+      this.next = next === undefined ? null : next;
+      this.random = random === undefined ? null : random;
+    }
+    : function _Node(val, neighbors) {
+      this.val = val === undefined ? 0 : val;
+      this.neighbors = neighbors === undefined ? [] : neighbors;
+    };
   g.ListNode = ListNode;
   g.TreeNode = TreeNode;
   g._Node = _Node;
@@ -98,6 +105,15 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     return equal(a, b);
   };
   const isPalindrome = (s) => s === s.split('').reverse().join('');
+  const topologicalOrderProblem = (got, exp, [n, prerequisites]) => {
+    if (exp.length === 0) return equal(got, []) ? null : 'expected [] because the prerequisites have a cycle';
+    const at = new Map();
+    if (Array.isArray(got)) got.forEach((c, i) => at.set(c, i));
+    const isPermutation = Array.isArray(got) && got.length === n && at.size === n && got.every((c) => Number.isInteger(c) && c >= 0 && c < n);
+    if (!isPermutation) return 'expected each of the ' + n + ' courses exactly once';
+    const broken = prerequisites.find(([course, before]) => at.get(before) > at.get(course));
+    return broken ? 'course ' + broken[0] + ' comes before its prerequisite ' + broken[1] : null;
+  };
 
   const offsets = (arr) => {
     let at = 1;
@@ -171,6 +187,7 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     if (check === 'unordered') return unorderedDifference(exp, got, render);
     if (check === 'unordered-deep') return unorderedDifference(exp, got, (x) => render(sortDeep(x)));
     if (check === 'palindrome-substring') return null;
+    if (check === 'topological-order') return { text: topologicalOrderProblem(got, exp, raw), expAt: null, gotAt: null };
     const same = ops ? (a, b) => CHECKS[check](a, b, raw) : check === 'float' ? close : equal;
     const found = sentence(firstDifference(exp, got, same), label);
     if (found && check === 'float') found.text += ' (beyond 1e-5)';
@@ -188,6 +205,7 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     'palindrome-substring': (got, exp, raw) =>
       typeof got === 'string' && typeof exp === 'string' && got.length === exp.length &&
       raw[0].includes(got) && isPalindrome(got),
+    'topological-order': (got, exp, raw) => topologicalOrderProblem(got, exp, raw) === null,
   };
 
   let inputNodes = new Set();
@@ -214,6 +232,14 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
       }
     }
     return root;
+  };
+  const buildRandomList = (pairs) => {
+    const nodes = pairs.map(([val]) => track(new _Node(val, null, null)));
+    nodes.forEach((node, i) => {
+      node.next = nodes[i + 1] || null;
+      node.random = pairs[i][1] === null ? null : nodes[pairs[i][1]];
+    });
+    return nodes[0] || null;
   };
   const buildGraph = (adj) => {
     if (adj.length === 0) return null;
@@ -255,6 +281,7 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     },
     treeNode: (raw, [t, v], treesByInput) => findInTree(PARAMS.tree(raw, t, treesByInput), raw[v]),
     graph: (raw, i) => buildGraph(raw[i]),
+    randomList: (raw, i) => buildRandomList(raw[i]),
   };
   const specName = (spec) => (spec === null ? 'json' : typeof spec === 'string' ? spec : Object.keys(spec)[0]);
   const specArg = (spec, i) => (spec === null || typeof spec === 'string' ? i : spec[specName(spec)]);
@@ -290,6 +317,21 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     while (out.length && out[out.length - 1] === null) out.pop();
     return out;
   };
+  const walkRandomList = (head) => {
+    const nodes = [], index = new Map();
+    for (let n = head; n; n = n.next) {
+      if (index.has(n)) reject('Returned list has a cycle');
+      notShared(n, 'list');
+      index.set(n, nodes.length);
+      nodes.push(n);
+    }
+    return nodes.map((n) => {
+      if (n.random === null || n.random === undefined) return [n.val, null];
+      notShared(n.random, 'list');
+      if (!index.has(n.random)) reject('A random pointer points outside the returned list');
+      return [n.val, index.get(n.random)];
+    });
+  };
   const walkGraph = (start) => {
     if (start === null || start === undefined) return [];
     const byVal = new Map(), queue = [start];
@@ -315,7 +357,11 @@ function inContextLib(suiteJson, hostLog, userFile, valueChars, stackFrames) {
     tree: (got) => walkTree(got, false),
     treeVal: (got) => (got === null || got === undefined ? plain(got) : plain(got.val)),
     graph: (got) => walkGraph(got),
-    arg: (got, i, args) => plain(args[i]),
+    randomList: (got) => walkRandomList(got),
+    arg: (got, i, args) => {
+      const param = (suite.params || [])[i];
+      return specName(param === undefined ? null : param) === 'list' ? walkList(args[i]) : plain(args[i]);
+    },
   };
   const readOutput = (spec, got, args) => OUTPUTS[specName(spec)](got, specArg(spec, 0), args);
 

@@ -550,7 +550,7 @@ mod tests {
 
     #[test]
     fn a_problem_without_a_suite_says_so_in_the_tests_panel() {
-        let mut app = app_on("group-anagrams");
+        let mut app = app_on("meeting-rooms");
         app.run_tests();
         let buf = render(&mut app, 80, 24);
         let (top, bottom) = tests_panel_rows(&buf);

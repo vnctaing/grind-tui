@@ -1,0 +1,29 @@
+[01] size 140x40
+[02] write .grind-tui/course-schedule-ii.js
+[03] launch
+[04] wait-for 0/167
+  PASS screen shows '0/167'
+[05] key /
+[06] text course schedule ii
+[07] key Esc
+[08] key Enter
+[09] wait-for course-schedule-ii.js
+  PASS screen shows 'course-schedule-ii.js'
+[10] wait-for ✓ 18/18 ~ 15
+  PASS screen shows '✓ 18/18'
+[11] expect ✓ 18/18 passed
+  PASS screen shows '✓ 18/18 passed'
+[12] snap any-valid-order-passes
+  snap /Users/vnctaing/projects/grind-tui/.claude/worktrees/nc-suites/target/verify/run-any-order-140x40/12-any-valid-order-passes.png
+[13] write .grind-tui/course-schedule-ii.js
+[14] key r
+[15] wait-for ✗ ~ 15
+  PASS screen shows '✗'
+[16] expect course 0 comes before its prerequisite 1
+  PASS screen shows 'course 0 comes before its prerequisite 1'
+[17] snap broken-prerequisite-fails
+  snap /Users/vnctaing/projects/grind-tui/.claude/worktrees/nc-suites/target/verify/run-any-order-140x40/17-broken-prerequisite-fails.png
+[18] key q
+[19] expect-exit 0
+  PASS app exited with status 0 (dead=True, status='0')
+RESULT PASS run-any-order.scn 140x40
