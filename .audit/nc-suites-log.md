@@ -23,3 +23,4 @@
 - r7: remove-nth-node WEAK: add [[1,2,1],1] -> [1,2]. permutation-in-string: last case has uppercase Q (constraint: lowercase) -> replace with lowercase (polish, cheap, fix). Polish: valid-parenthesis-string add "**((" -> false. Files: scratchpad/review-7.
 - r6: powx-n WEAK: add [2,-2147483648] -> 0. longest-increasing-subsequence WEAK: add [[1,2,3,0]] -> 3. Files: scratchpad/review-6.
 ## Fix round (fresh executor): 15 slugs, correctness only. Polish listed, not fixed: house-robber small greedy case, min-cost-to-connect small cluster case, valid-parenthesis-string "**((".
+## Tooling review (d75e00d): pass, no correctness/data-loss/crash. Polish not fixed: randomList doesn't reject a solution that mutates the input's random pointers; randomList suite lacks a "reuse one input node with val 1, random null" case; exhaustive gap check doesn't force starting at the smallest input (examples mostly cover it).
