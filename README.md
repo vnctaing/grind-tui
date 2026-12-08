@@ -71,6 +71,7 @@ Open another problem in `grind` and the editor switches to it.
 | `grind --list grind75` | Show only Grind 75 (`all`, `grind75` or `neetcode150`). |
 | `grind --difficulty easy` | Show only one difficulty (`easy`, `medium` or `hard`). |
 | `grind code` | Run your editor on the problem open in `grind`. |
+| `grind code --editor hx` | Same, with a chosen editor for this session. |
 | `grind test <slug>` | Run a problem's tests and print the result. Takes a slug or a path to a `.js` file. |
 
 Only one `grind` and one `grind code` run at a time. A second one refuses to start.
@@ -105,7 +106,7 @@ Only one `grind` and one `grind code` run at a time. A second one refuses to sta
 
 ## Editors
 
-`grind code` picks its editor from `$VISUAL`, then `$EDITOR`, then the first terminal editor in `~/.grind-tui/editors.json`, then `nvim`.
+`grind code` picks its editor from `--editor <cmd>`, then `$VISUAL`, then `$EDITOR`, then the first terminal editor in `~/.grind-tui/editors.json`, then `nvim`. For example, `grind code --editor code` uses VS Code for that session.
 
 How the editor follows the problem open in `grind`:
 

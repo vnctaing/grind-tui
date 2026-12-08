@@ -35,7 +35,10 @@ enum Command {
         problem: String,
     },
     #[command(about = "Edit the problem open in grind, following it as grind moves ($VISUAL, $EDITOR, editors.json, else nvim)")]
-    Code,
+    Code {
+        #[arg(long, value_name = "CMD", help = "Editor to run instead of $VISUAL, $EDITOR or editors.json, such as hx or code")]
+        editor: Option<String>,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -69,8 +72,8 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let dir = state::config_dir();
     match cli.command {
         Some(Command::Test { problem }) => return Ok(test(&problem, &dir)),
-        Some(Command::Code) => {
-            let editor = cli::pick_editor(None, |var| std::env::var(var).ok(), cli::configured_editor(&dir));
+        Some(Command::Code { editor }) => {
+            let editor = cli::pick_editor(editor, |var| std::env::var(var).ok(), cli::configured_editor(&dir));
             return Ok(code::run(&editor));
         }
         None => {}
