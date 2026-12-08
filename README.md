@@ -23,7 +23,7 @@ Practise Grind 75 and NeetCode 150 in your terminal, offline, in JavaScript.
 - **Offline tests**: 160 problems have a test suite of 10 to 20 cases that runs on your machine. The 7 premium NeetCode problems have none.
 - **Two panes**: pick a problem in `grind`, write it in `grind code`. Your editor follows the problem you open.
 - **Run on save**: saving the solution file runs its tests. The result shows the first failing case, with expected and actual values and where they first differ.
-- **Go to any number**: type a LeetCode number, such as `1` then Enter, to open that problem. Numbers outside the two lists open a page with the title, difficulty and LeetCode link.
+- **Go to any number**: type a LeetCode number, such as `1` then Enter, to open that problem. Problems that are not available offline show their title, difficulty and LeetCode link, and ask you to log in with your LeetCode tokens.
 
 ## Install
 

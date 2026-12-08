@@ -8,7 +8,8 @@ use ratatui::{
     Frame,
 };
 
-pub(super) const NOT_IN_GRIND: &str = "Not in Grind 75 / NeetCode 150 — no offline description or tests";
+pub(super) const NOT_IN_GRIND: &str = "Not available offline.";
+pub(super) const LOG_IN: &str = "To open it in grind, log in with your LeetCode tokens: grind login";
 
 pub(super) fn goto_line(goto: &GoTo) -> Option<Line<'static>> {
     match goto {
@@ -60,7 +61,8 @@ pub(super) fn draw_unlisted_page(f: &mut Frame, page: &UnlistedPage) {
     f.render_widget(Paragraph::new(Line::from(spans)), top);
 
     let lines = vec![
-        Line::from(Span::styled(NOT_IN_GRIND, Style::default().fg(t::MUTED))),
+        Line::from(Span::styled(NOT_IN_GRIND, Style::default().fg(t::YELLOW))),
+        Line::from(Span::styled(LOG_IN, Style::default().fg(t::MUTED))),
         Line::default(),
         Line::from(Span::styled(
             entry.url(),
@@ -115,7 +117,7 @@ mod tests {
         press(&mut app, "156");
         handle_key(&mut app, KeyCode::Enter);
         let text = screen(&mut app, 140, 20);
-        for want in ["156", "Binary Tree Upside Down", "Medium", "PREMIUM", NOT_IN_GRIND, "https://leetcode.com/problems/binary-tree-upside-down/", "o open in browser"] {
+        for want in ["156", "Binary Tree Upside Down", "Medium", "PREMIUM", NOT_IN_GRIND, LOG_IN, "https://leetcode.com/problems/binary-tree-upside-down/", "o open in browser"] {
             assert!(text.contains(want), "missing {want:?} in\n{text}");
         }
     }

@@ -22,7 +22,7 @@ impl fmt::Display for Usage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Usage::UnknownProblem(slug) => write!(f, "grind: no problem named {slug} in the catalog."),
-            Usage::NotInLists(n) => write!(f, "grind: LeetCode #{n} is not in Grind 75 or NeetCode 150, so it has no offline tests."),
+            Usage::NotInLists(n) => write!(f, "grind: LeetCode #{n} is not available offline. Log in with your LeetCode tokens to run it: grind login"),
             Usage::NoSuite(slug) => write!(f, "grind: {slug} has no offline test suite yet."),
             Usage::MissingFile(file) => write!(f, "grind: {} does not exist.", file.display()),
         }
