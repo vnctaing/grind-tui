@@ -21,6 +21,8 @@
     {"in":["a","aa","aaa"],"out":true},
     {"in":["ab","bc","bbcab"],"out":false},
     {"in":["ababaabbbbaaaabbaaababaabbabbabaabbbaaaabbbabaabaa","babbbaaababbbbabbbaaaaaaabbabbbaaabbabbaabbaaabb","ababbbbaabaaabaabbbbbbbbaaababbaaaabbaaaaaabababaabbbaabbbababaababbaabbbaabbbbaaaaaaabbbbbabaabaa"],"out":true},
-    {"in":["ababaabbbbaaaabbaaababaabbabbabaabbbaaaabbbabaabaa","babbbaaababbbbabbbaaaaaaabbabbbaaabbabbaabbaaabb","ababbbbaabaaabaabbbbbbbbaaababbaaaabbaaabaabababaabbbaabbbababaababbaabbbaabbbbaaaaaaabbbbbabaabaa"],"out":false}
+    {"in":["ababaabbbbaaaabbaaababaabbabbabaabbbaaaabbbabaabaa","babbbaaababbbbabbbaaaaaaabbabbbaaabbabbaabbaaabb","ababbbbaabaaabaabbbbbbbbaaababbaaaabbaaabaabababaabbbaabbbababaababbaabbbaabbbbaaaaaaabbbbbabaabaa"],"out":false},
+    {"in":["a","","aa"],"out":false},
+    {"in":["ab","c","abcc"],"out":false}
   ]
 }
