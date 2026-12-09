@@ -64,7 +64,7 @@ fn login() -> Result<(), Box<dyn std::error::Error>> {
     let session = api::Session { session_token, csrf_token };
     let user = api::verify_session(&session).map_err(|e| format!("{e} Nothing saved."))?;
     api::save_session(&session)?;
-    println!("Signed in as {user}. Saved to {}", state::config_dir().join("session.json").display());
+    println!("Signed in as {user}. Saved to {}", api::login_path().display());
     Ok(())
 }
 

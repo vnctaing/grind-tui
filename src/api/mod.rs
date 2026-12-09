@@ -235,16 +235,19 @@ pub fn format_check(v: &Value, kind: Kind, examples: &str) -> String {
     clean(&out.join("\n"))
 }
 
+pub fn login_path() -> std::path::PathBuf {
+    crate::state::config_dir().join("leetcode.json")
+}
+
 pub fn load_session() -> Option<Session> {
-    let s = std::fs::read_to_string(crate::state::config_dir().join("session.json")).ok()?;
+    let s = std::fs::read_to_string(login_path()).ok()?;
     serde_json::from_str(&s).ok()
 }
 
 pub fn save_session(session: &Session) -> std::io::Result<()> {
     use std::io::Write;
-    let dir = crate::state::config_dir();
-    std::fs::create_dir_all(&dir)?;
-    let path = dir.join("session.json");
+    let path = login_path();
+    std::fs::create_dir_all(crate::state::config_dir())?;
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create(true).truncate(true);
     #[cfg(unix)]
@@ -315,10 +318,24 @@ mod tests {
     fn session_round_trips_with_owner_only_permissions() {
         let s = Session { session_token: "a".into(), csrf_token: "b".into() };
         save_session(&s).unwrap();
-        let path = crate::state::config_dir().join("session.json");
+        let path = login_path();
         #[cfg(unix)]
         assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(path).unwrap().permissions()) & 0o777, 0o600);
         let back = load_session().unwrap();
         assert_eq!((back.session_token.as_str(), back.csrf_token.as_str()), ("a", "b"));
+    }
+
+    #[test]
+    fn the_login_and_the_editor_session_leave_each_other_alone() {
+        save_session(&Session { session_token: "a".into(), csrf_token: "b".into() }).unwrap();
+        let _board = crate::session::claim_read().unwrap();
+        crate::session::set_problem(Some("two-sum"));
+        assert_eq!(load_session().unwrap().session_token, "a");
+
+        let editor = crate::session::load();
+        save_session(&Session { session_token: "c".into(), csrf_token: "d".into() }).unwrap();
+        assert_eq!(crate::session::load(), editor);
+        assert_eq!(editor.problem.as_deref(), Some("two-sum"));
+        assert_eq!(load_session().unwrap().session_token, "c");
     }
 }
