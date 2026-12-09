@@ -84,6 +84,12 @@ fn banner(session: &Session) -> Line<'static> {
 
 fn draw_body(f: &mut Frame, area: Rect, view: &ProblemView, problem: &Problem, editor_attached: bool) {
     let mut lines = run_lines(&view.run, &problem.slug);
+    if let Some(report) = &view.leetcode_report {
+        let online = std::iter::once(tests_line(vec![muted("LeetCode".into())]))
+            .chain(report.lines().map(|l| Line::from(Span::styled(l.to_string(), Style::default().fg(t::FG)))))
+            .collect();
+        lines = if lines.is_empty() { online } else { [online, vec![Line::default()], lines].concat() };
+    }
     if !editor_attached {
         let guide = start_coding_lines();
         lines = if lines.is_empty() { guide } else { [guide, vec![Line::default()], lines].concat() };
@@ -563,6 +569,19 @@ mod tests {
     }
 
     #[test]
+    fn a_leetcode_report_stays_in_the_tests_panel_above_the_offline_result_after_other_keys() {
+        let mut app = app_on("two-sum");
+        view_mut(&mut app).run = RunState::Done(pass(15));
+        view_mut(&mut app).leetcode_report = Some("Wrong Answer\nCase 1 FAILED".into());
+        crate::tui::app::handle_key(&mut app, crossterm::event::KeyCode::Char('j'));
+        let buf = render(&mut app, 80, 40);
+        let (top, bottom) = tests_panel_rows(&buf);
+        let panel = rows(&buf)[top..=bottom].join("\n");
+        let at = |needle: &str| panel.find(needle).unwrap_or_else(|| panic!("{needle} missing: {panel}"));
+        assert!(at("LeetCode") < at("Wrong Answer") && at("Case 1 FAILED") < at("15"), "{panel}");
+    }
+
+    #[test]
     fn a_long_message_wraps_in_the_footer_instead_of_clipping() {
         let mut app = app_on("two-sum");
         let msg = "Copy failed. Command: grind code. Install pbcopy or copy the command from the banner above.";
@@ -586,7 +605,7 @@ mod tests {
         let bottom = rows(&render(&mut app, 80, 24)).pop().unwrap();
         assert!(bottom.starts_with("r run tests • Tab focus • p desc • o tests • b back • q quit • x solved"), "{bottom:?}");
         let full = rows(&render(&mut app, 200, 24)).pop().unwrap();
-        assert_eq!(full.trim_end(), "r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • Y copy grind code • 0-9 go to #");
+        assert_eq!(full.trim_end(), "r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • R run on LeetCode • s submit • Y copy grind code • 0-9 go to #");
     }
 
     fn live_writer(pid: u32) -> Session {

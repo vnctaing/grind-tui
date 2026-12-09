@@ -5,7 +5,7 @@ description: Drive the real grind-tui binary (`grind`, a Rust/ratatui TUI) like 
 
 # Verify grind-tui
 
-The surface is one terminal app, `target/release/grind`. It has no server, no login, and no network: the catalog is embedded. All state lives in `$HOME/.grind-tui/` (`state.json`, `session.json`, `editors.json`, one JavaScript solution file per problem such as `two-sum.js`). A verification run is a scenario file of keystrokes and assertions, executed by `scripts/drive.py`.
+The surface is one terminal app, `target/release/grind`. The catalog is embedded and browsing is offline. `R` run and `s` submit call leetcode.com with the login saved by `grind login`; the sandbox denies network, so scenarios only cover the no-login path (`scenarios/no-session.scn`). Never copy a real LeetCode login into a verify HOME. All state lives in `$HOME/.grind-tui/` (`state.json`, `session.json`, `editors.json`, one JavaScript solution file per problem such as `two-sum.js`). A verification run is a scenario file of keystrokes and assertions, executed by `scripts/drive.py`.
 
 Never run the binary against your real HOME. `drive.py` always uses a fresh temp HOME, so the real `~/.grind-tui` is never read or written.
 

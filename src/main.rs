@@ -1,3 +1,4 @@
+mod api;
 mod catalog;
 mod cli;
 mod code;
@@ -39,6 +40,32 @@ enum Command {
         #[arg(long, value_name = "CMD", help = "Editor to run instead of $VISUAL, $EDITOR or editors.json, such as hx or code")]
         editor: Option<String>,
     },
+    #[command(about = "Save your LeetCode login so R runs the examples and s submits online")]
+    Login,
+}
+
+fn prompt(label: &str) -> std::io::Result<String> {
+    use std::io::Write;
+    print!("{label} > ");
+    std::io::stdout().flush()?;
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line)?;
+    Ok(line.trim().to_string())
+}
+
+fn login() -> Result<(), Box<dyn std::error::Error>> {
+    println!("Sign in to leetcode.com in your browser, then copy these cookies from");
+    println!("DevTools > Application > Cookies > https://leetcode.com");
+    let session_token = prompt("LEETCODE_SESSION")?;
+    let csrf_token = prompt("csrftoken")?;
+    if session_token.is_empty() || csrf_token.is_empty() {
+        return Err("empty value, nothing saved".into());
+    }
+    let session = api::Session { session_token, csrf_token };
+    let user = api::verify_session(&session).map_err(|e| format!("{e} Nothing saved."))?;
+    api::save_session(&session)?;
+    println!("Signed in as {user}. Saved to {}", state::config_dir().join("session.json").display());
+    Ok(())
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -72,6 +99,10 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let dir = state::config_dir();
     match cli.command {
         Some(Command::Test { problem }) => return Ok(test(&problem, &dir)),
+        Some(Command::Login) => {
+            login()?;
+            return Ok(ExitCode::SUCCESS);
+        }
         Some(Command::Code { editor }) => {
             let editor = cli::pick_editor(editor, |var| std::env::var(var).ok(), cli::configured_editor(&dir));
             return Ok(code::run(&editor));

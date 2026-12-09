@@ -3,6 +3,7 @@ use crate::catalog::{Catalog, Difficulty, Index, IndexEntry, ListId, Problem, Pr
 use crate::runner::{self, Outcome, Suites};
 use crate::session::{self, Session};
 use crate::state::AppState;
+use crate::api::{ApiError, Kind};
 use crossterm::event::KeyCode;
 use ratatui::widgets::ListState;
 use std::path::{Path, PathBuf};
@@ -58,6 +59,8 @@ pub struct ProblemView {
     pub message: String,
     message_clock: Option<(String, Instant)>,
     pub run: RunState,
+    pub leetcode_report: Option<String>,
+    pub pending: Option<mpsc::Receiver<Result<String, ApiError>>>,
 }
 
 impl ProblemView {
@@ -76,6 +79,8 @@ impl ProblemView {
             message: String::new(),
             message_clock: None,
             run: RunState::Idle,
+            leetcode_report: None,
+            pending: None,
         }
     }
 
@@ -83,6 +88,18 @@ impl ProblemView {
         let stale = self.is_stale();
         self.mtime = modified(&self.path);
         stale
+    }
+
+    pub fn poll_job(&mut self) {
+        let Some(rx) = &self.pending else { return };
+        self.leetcode_report = Some(match rx.try_recv() {
+            Ok(Ok(report)) => report,
+            Ok(Err(e)) => e.to_string(),
+            Err(mpsc::TryRecvError::Empty) => return,
+            Err(mpsc::TryRecvError::Disconnected) => "The request ended unexpectedly. Retry.".into(),
+        });
+        self.pending = None;
+        self.scroll.output = 0;
     }
 
     pub fn is_stale(&self) -> bool {
@@ -176,7 +193,7 @@ pub struct UnlistedPage {
 
 pub enum Page { List, Problem(ProblemView), Unlisted(UnlistedPage) }
 
-pub enum Action { Quit, CopyCommand, RunTests, OpenLink, None }
+pub enum Action { Quit, CopyCommand, RunTests, Online(Kind), OpenLink, None }
 
 /// The "go to #" prompt opened by typing a digit on any page.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -377,6 +394,8 @@ pub fn problem_keys(app: &App, view: &ProblemView) -> Vec<(&'static str, &'stati
         ("b", "back"),
         ("q", "quit"),
         ("x", if app.is_solved(view.idx) { "unsolve" } else { "solved" }),
+        ("R", "run on LeetCode"),
+        ("s", "submit"),
         ("Y", "copy grind code"),
         ("0-9", "go to #"),
     ]
@@ -482,6 +501,8 @@ fn handle_problem_key(app: &mut App, key: KeyCode) -> Action {
         KeyCode::Char('q') => return Action::Quit,
         KeyCode::Char('b') => { app.back_to_list(); return Action::None; }
         KeyCode::Char('x') => { app.toggle_solved(); return Action::None; }
+        KeyCode::Char('R') => return Action::Online(Kind::Run),
+        KeyCode::Char('s') => return Action::Online(Kind::Submit),
         KeyCode::Char('Y') => return Action::CopyCommand,
         _ => {}
     }
@@ -879,6 +900,7 @@ mod tests {
         let keys = problem_keys(&app, v);
         assert!(!keys.iter().any(|(k, _)| ["Enter", "e", "v", "C", "V"].contains(k)), "{keys:?}");
         assert!(keys.contains(&("Y", "copy grind code")), "{keys:?}");
+        assert!(keys.contains(&("R", "run on LeetCode")) && keys.contains(&("s", "submit")), "{keys:?}");
     }
 
     fn save_solution(slug: &str) {

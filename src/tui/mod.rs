@@ -12,6 +12,7 @@ pub(crate) use app::seed_solution;
 pub(crate) use idle::{Idle, Wait};
 pub(crate) use problem_view::outcome_text;
 
+use crate::api::{self, Kind};
 use app::{handle_key, Action, Page, RunState};
 use crossterm::{
     event::{self, Event, KeyEventKind, MouseEventKind},
@@ -61,11 +62,12 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
     loop {
         if let Page::Problem(view) = &mut app.page {
             view.poll_run();
+            view.poll_job();
         }
         terminal.draw(|f| draw(f, app))?;
 
         let timeout = match &app.page {
-            Page::Problem(view) if matches!(view.run, RunState::Running { .. }) => Duration::from_millis(100),
+            Page::Problem(view) if matches!(view.run, RunState::Running { .. }) || view.pending.is_some() => Duration::from_millis(100),
             _ => Duration::from_millis(500),
         };
 
@@ -91,12 +93,44 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut A
                     Action::Quit => return Ok(()),
                     Action::CopyCommand => copy_command(app),
                     Action::RunTests => app.run_tests(),
+                    Action::Online(kind) => start_online(app, kind),
                     Action::OpenLink => open_link(app),
                 }
             }
             _ => {}
         }
     }
+}
+
+fn start_online(app: &mut App, kind: Kind) {
+    let Page::Problem(view) = &mut app.page else { return };
+    if view.pending.is_some() {
+        return;
+    }
+    let Some(session) = api::load_session() else {
+        view.message = api::LOGIN_HINT.into();
+        return;
+    };
+    let code = match std::fs::read_to_string(&view.path) {
+        Ok(code) => code,
+        Err(e) => {
+            view.message = format!("Cannot read {}: {e}", view.path.display());
+            return;
+        }
+    };
+    if code.trim().is_empty() {
+        view.message = format!("{} is empty. Write your solution first.", view.path.display());
+        return;
+    }
+    let problem = &app.catalog.problems()[view.idx];
+    view.collapsed.output = false;
+    view.scroll.output = 0;
+    view.leetcode_report = Some(match kind {
+        Kind::Run => "Running on LeetCode…",
+        Kind::Submit => "Submitting to LeetCode…",
+    }
+    .into());
+    view.pending = Some(api::spawn(session, kind, problem.slug.clone(), code, problem.examples.clone()));
 }
 
 fn system_copy(text: &str) -> io::Result<()> {
