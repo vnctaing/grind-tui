@@ -388,14 +388,14 @@ pub fn list_keys(app: &App) -> Vec<(&'static str, &'static str)> {
 pub fn problem_keys(app: &App, view: &ProblemView) -> Vec<(&'static str, &'static str)> {
     vec![
         ("r", "run tests"),
+        ("R", "run on LeetCode"),
+        ("s", "submit"),
+        ("b", "back"),
+        ("q", "quit"),
         ("Tab", "focus"),
         ("p", "desc"),
         ("o", "tests"),
-        ("b", "back"),
-        ("q", "quit"),
         ("x", if app.is_solved(view.idx) { "unsolve" } else { "solved" }),
-        ("R", "run on LeetCode"),
-        ("s", "submit"),
         ("Y", "copy grind code"),
         ("0-9", "go to #"),
     ]

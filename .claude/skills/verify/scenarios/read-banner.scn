@@ -8,7 +8,7 @@ wait-for watching ~/.grind-tui/two-sum.js
 expect Run grind code in another pane to start coding · Y copy
 expect-ansi 38;2;5;217;232m(\x1b\[[0-9;]*m)*grind code
 reject grind edit
-expect r run tests • Tab focus • p desc • o tests • b back • q quit
+expect r run tests • R run on LeetCode • s submit • b back • q quit
 reject e nvim
 reject Cursor
 expect-file .grind-tui/session.json ~ "problem": "two-sum"

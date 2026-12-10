@@ -600,12 +600,12 @@ mod tests {
     }
 
     #[test]
-    fn the_help_bar_leads_with_the_keys_that_read_the_page_and_has_no_editor_keys() {
+    fn the_help_bar_leads_with_the_run_keys_and_has_no_editor_keys() {
         let mut app = app_on("two-sum");
         let bottom = rows(&render(&mut app, 80, 24)).pop().unwrap();
-        assert!(bottom.starts_with("r run tests • Tab focus • p desc • o tests • b back • q quit • x solved"), "{bottom:?}");
+        assert!(bottom.starts_with("r run tests • R run on LeetCode • s submit • b back • q quit • Tab focus"), "{bottom:?}");
         let full = rows(&render(&mut app, 200, 24)).pop().unwrap();
-        assert_eq!(full.trim_end(), "r run tests • Tab focus • p desc • o tests • b back • q quit • x solved • R run on LeetCode • s submit • Y copy grind code • 0-9 go to #");
+        assert_eq!(full.trim_end(), "r run tests • R run on LeetCode • s submit • b back • q quit • Tab focus • p desc • o tests • x solved • Y copy grind code • 0-9 go to #");
     }
 
     fn live_writer(pid: u32) -> Session {
@@ -736,6 +736,13 @@ mod tests {
                 "help bar cut at width {width}: {bottom:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_narrow_help_bar_still_shows_the_online_keys() {
+        let mut app = app_on("two-sum");
+        let bottom = rows(&render(&mut app, 60, 35)).pop().unwrap();
+        assert_eq!(bottom.trim_end(), "r run tests • R run on LeetCode • s submit • b back • q quit");
     }
 
     const TIMING: Timing = Timing { took: Duration::from_millis(42), finished_at: ClockTime { hour: 14, minute: 3, second: 12 } };

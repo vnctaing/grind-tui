@@ -15,7 +15,7 @@ reject open in
 reject Examples
 wait-for passed ~ 15
 expect-ansi 48;2;255;42;109m Description
-expect r run tests • Tab focus • p desc • o tests • b back • q quit
+expect r run tests • R run on LeetCode • s submit • b back • q quit
 snap watch-page
 key Enter
 text zzz
